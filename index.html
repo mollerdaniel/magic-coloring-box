@@ -1822,7 +1822,7 @@ function mascotSet(mode){
 }
 
 // Tapping the mascot makes her giggle, sparkle, and cheer!
-// Holding 3 seconds on the mascot toggles Dev/Fake image mode (even in prod).
+// Holding 4 seconds on the mascot toggles Dev/Fake image mode (even in prod).
 let mascotHoldTimer=null, mascotHoldTriggered=false;
 function clearMascotHold(){
   if(mascotHoldTimer){ clearTimeout(mascotHoldTimer); mascotHoldTimer=null; }
@@ -1842,7 +1842,7 @@ mascotWrap.addEventListener('pointerdown',()=>{
     wandStarsBurst(r.left+r.width*.3, r.top+r.height*.4, 12);
     mascotSet('cheer');
     showDevToast(imageMode==='fake' ? T().devSwitchedFake : T().devSwitchedReal);
-  }, 3000);
+  }, 4000);
 });
 ['pointerup','pointercancel'].forEach(ev=>{
   mascotWrap.addEventListener(ev, clearMascotHold);
@@ -2514,12 +2514,8 @@ orb.addEventListener('click',()=>{
     ripple(c.x,c.y);
     spawnDustBurst(c.x,c.y,36,5.5,-1.5);
     startListening();
-  }else if(state==='asking'){
+  }else if(state==='asking' || state==='listening'){
     cancelListening();
-  }else if(state==='listening'){
-    soundVADStop();
-    spawnDustBurst(c.x,c.y,28,5,-1);
-    stopListening();
   }
 });
 
