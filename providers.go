@@ -467,7 +467,7 @@ func postGeminiJSON(client *http.Client, model, apiKey string, payload []byte) (
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
 	if err != nil {
 		return resp.StatusCode, nil, err
 	}
@@ -491,7 +491,7 @@ func postGeminiInteraction(client *http.Client, apiKey string, payload []byte) (
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 	if err != nil {
 		return resp.StatusCode, nil, err
 	}

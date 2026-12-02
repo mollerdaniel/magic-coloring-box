@@ -684,6 +684,49 @@ func TestIPPOutOfPaperAndPrintCooldownAntiSpam(t *testing.T) {
 	}
 }
 
+func TestOOMUploadLimitAndProcessRateLimit(t *testing.T) {
+	outDir := t.TempDir()
+	cfg := Config{DryRun: true, OutputDir: outDir, STTProvider: "sim"}
+	brain := newBrain(cfg)
+	router := newRouter(brain, cfg)
+
+	// 1. Oversized audio (>2MB) must be rejected with 413 Request Entity Too Large
+	var bigBuf bytes.Buffer
+	mw := multipart.NewWriter(&bigBuf)
+	fw, err := mw.CreateFormFile("audio", "huge.wav")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = fw.Write(bytes.Repeat([]byte("A"), (2<<20)+1024))
+	mw.Close()
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/process", &bigBuf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("expected 413 for >2MB audio upload, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 2. Rate limit (> maxProcessPerMinute, including the oversized attempt above) rejects spam with 429
+	for i := 0; i < maxProcessPerMinute-1; i++ {
+		rReq := httptest.NewRequest(http.MethodPost, "/api/v1/process", strings.NewReader(`{"text":"katt"}`))
+		rReq.Header.Set("Content-Type", "application/json")
+		rRec := httptest.NewRecorder()
+		router.ServeHTTP(rRec, rReq)
+		if rRec.Code != http.StatusOK {
+			t.Fatalf("request %d expected 200, got %d", i, rRec.Code)
+		}
+	}
+	spamReq := httptest.NewRequest(http.MethodPost, "/api/v1/process", strings.NewReader(`{"text":"katt"}`))
+	spamReq.Header.Set("Content-Type", "application/json")
+	spamRec := httptest.NewRecorder()
+	router.ServeHTTP(spamRec, spamReq)
+	if spamRec.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 after exceeding rate limit, got %d", spamRec.Code)
+	}
+}
+
 func decodePWGPackBitsLine(enc []byte, width int) ([]byte, error) {
 	out := make([]byte, 0, width)
 	pos := 0

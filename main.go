@@ -24,7 +24,14 @@ import (
 //go:embed index.html assets
 var frontendAssets embed.FS
 
-const defaultPrintCooldown = 4 * time.Second
+const (
+	defaultPrintCooldown = 4 * time.Second
+	maxAudioUploadBytes  = 2 << 20  // 2 MB (~2x max 30s 16kHz mono WAV = 0.96 MB)
+	maxJSONBodyBytes     = 64 << 10 // 64 KB for JSON endpoints
+	maxTextInputChars    = 500
+	maxConcurrentProcess = 2
+	maxProcessPerMinute  = 12
+)
 
 // Brain orchestrates speech-to-text, prompt optimization, image generation, and printing.
 type Brain struct {
@@ -427,6 +434,9 @@ func (b *Brain) DeleteGalleryItem(imageID string) error {
 
 func newRouter(brain *Brain, cfg Config) http.Handler {
 	mux := http.NewServeMux()
+	processSem := make(chan struct{}, maxConcurrentProcess)
+	var rateMu sync.Mutex
+	var processHits []time.Time
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
@@ -483,6 +493,7 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 				imageID = r.URL.Query().Get("imageId")
 			}
 			if imageID == "" && r.Body != nil {
+				r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 				var body struct {
 					ImageID string `json:"imageId"`
 				}
@@ -516,6 +527,41 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			return
 		}
 
+		// Rate limit & concurrency cap to protect 512MB VPS RAM and API quota
+		now := time.Now()
+		rateMu.Lock()
+		cutoff := now.Add(-1 * time.Minute)
+		kept := processHits[:0]
+		for _, ts := range processHits {
+			if ts.After(cutoff) {
+				kept = append(kept, ts)
+			}
+		}
+		if len(kept) >= maxProcessPerMinute {
+			processHits = kept
+			rateMu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"error": "Lite lugnare! För många bilder på en minut — vänta en liten stund ⏳",
+			})
+			return
+		}
+		processHits = append(kept, now)
+		rateMu.Unlock()
+
+		select {
+		case processSem <- struct{}{}:
+			defer func() { <-processSem }()
+		default:
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"error": "Målarlådan jobbar redan för fullt — vänta några sekunder! ✨",
+			})
+			return
+		}
+
 		imageMode := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("imageMode")))
 		lang := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("lang")))
 		if lang != "de" && lang != "sv" {
@@ -526,17 +572,28 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 		var err error
 
 		if strings.Contains(contentType, "application/json") {
+			r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 			var body struct {
 				Text      string `json:"text"`
 				ImageMode string `json:"imageMode"`
 				Lang      string `json:"lang"`
 			}
 			if decErr := json.NewDecoder(r.Body).Decode(&body); decErr != nil {
+				var maxErr *http.MaxBytesError
+				if errors.As(decErr, &maxErr) {
+					http.Error(w, "Request too large", http.StatusRequestEntityTooLarge)
+					return
+				}
 				http.Error(w, "Invalid JSON body", http.StatusBadRequest)
 				return
 			}
-			if strings.TrimSpace(body.Text) == "" {
+			body.Text = strings.TrimSpace(body.Text)
+			if body.Text == "" {
 				http.Error(w, "Text cannot be empty", http.StatusBadRequest)
+				return
+			}
+			if len([]rune(body.Text)) > maxTextInputChars {
+				http.Error(w, "Text too long", http.StatusBadRequest)
 				return
 			}
 			if imageMode == "" {
@@ -545,7 +602,19 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			log.Printf("📩 Received text request (mode=%s): %q", imageMode, body.Text)
 			res, err = brain.ProcessTextWithMode(body.Text, imageMode)
 		} else {
+			r.Body = http.MaxBytesReader(w, r.Body, maxAudioUploadBytes)
 			log.Printf("📩 Received audio process request (mode=%s, lang=%s, Content-Length: %d)", imageMode, lang, r.ContentLength)
+			if parseErr := r.ParseMultipartForm(maxAudioUploadBytes); parseErr != nil {
+				var maxErr *http.MaxBytesError
+				if errors.As(parseErr, &maxErr) {
+					log.Printf("❌ Audio upload exceeded %d bytes", maxAudioUploadBytes)
+					http.Error(w, "Audio file too large (max 2 MB)", http.StatusRequestEntityTooLarge)
+					return
+				}
+				log.Printf("❌ Audio multipart parse failed: %v", parseErr)
+				http.Error(w, "Audio upload failed", http.StatusBadRequest)
+				return
+			}
 			file, header, formErr := r.FormFile("audio")
 			if formErr != nil {
 				log.Printf("❌ Audio upload failed: %v", formErr)
@@ -621,6 +690,7 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			copies = 5
 		}
 
+		r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 		var body struct {
 			ImageID string `json:"imageId"`
 		}
@@ -732,8 +802,17 @@ func main() {
 
 	router := newRouter(brain, cfg)
 
+	srv := &http.Server{
+		Addr:              cfg.Port,
+		Handler:           router,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      120 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
 	log.Printf("🚀 Magic Coloring Machine started on %s (DryRun=%v, STT=%s, Prompt=%s, Image=%s, Printer=%s)",
 		cfg.Port, cfg.DryRun, brain.sttName, brain.promptName, brain.imageName, cfg.PrinterName)
 	log.Printf("🌐 Open your browser at http://localhost%s", cfg.Port)
-	log.Fatal(http.ListenAndServe(cfg.Port, router))
+	log.Fatal(srv.ListenAndServe())
 }
