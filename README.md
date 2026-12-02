@@ -1,7 +1,7 @@
 # Magic Coloring Box (`magic-coloring-box`)
 
 Voice-driven children's coloring book generator in pure stdlib Go.
-Supports **Swedish (`sv`)** and **German (`de`)** with embedded studio-style voice prompts, adaptive VAD silence detection, a saved **Ritbok / Malbuch** gallery (local disk or Google Cloud Storage), and direct **AirPrint / IPP (`image/pwg-raster`)** printing.
+Supports **Swedish (`sv`)** and **German (`de`)** with embedded studio-style voice prompts, adaptive VAD silence detection, a saved **Ritbok / Malbuch** gallery, and direct **AirPrint / IPP (`image/pwg-raster`)** printing.
 
 ![Magic Coloring Box Architecture](docs/architecture.jpg)
 

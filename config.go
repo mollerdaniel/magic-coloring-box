@@ -17,10 +17,6 @@ type Config struct {
 	PrinterURL       string
 	PrinterIPv4      bool
 	OutputDir          string
-	GCSBucket          string
-	GCSPrefix          string
-	GCSCredentialsFile string
-	GCSPresignedURLs   bool
 	GeminiAPIKey       string
 	GeminiTextModel  string
 	GeminiImageModel string
@@ -75,10 +71,6 @@ func loadConfig() Config {
 		PrinterURL:       envOrDefault("PRINTER_URL", ""),
 		PrinterIPv4:      envBoolOrDefault("PRINTER_IPV4", false),
 		OutputDir:          envOrDefault("OUTPUT_DIR", "generated"),
-		GCSBucket:          envOrDefault("GCS_BUCKET", ""),
-		GCSPrefix:          envOrDefault("GCS_PREFIX", "drawings"),
-		GCSCredentialsFile: envOrDefault("GCS_CREDENTIALS_FILE", os.Getenv("GOOGLE_APPLICATION_CREDENTIALS")),
-		GCSPresignedURLs:   envBoolOrDefault("GCS_PRESIGNED_URLS", false),
 		GeminiAPIKey:       apiKey,
 		GeminiTextModel:  envOrDefault("GEMINI_TEXT_MODEL", "gemini-3.8-flash"),
 		GeminiImageModel: envOrDefault("GEMINI_IMAGE_MODEL", "gemini-nano-banana-2.1"),
@@ -101,10 +93,6 @@ func loadConfig() Config {
 	flag.StringVar(&cfg.PrinterURL, "printer-url", cfg.PrinterURL, "Direct AirPrint/IPP endpoint (e.g. http://printer.local:631/ipp/print)")
 	flag.BoolVar(&cfg.PrinterIPv4, "printer-ipv4", cfg.PrinterIPv4, "Force IPv4 (tcp4) when connecting to PRINTER_URL")
 	flag.StringVar(&cfg.OutputDir, "output-dir", cfg.OutputDir, "Directory for generated coloring pages")
-	flag.StringVar(&cfg.GCSBucket, "gcs-bucket", cfg.GCSBucket, "Optional Google Cloud Storage bucket for gallery images & index.json (GCS_BUCKET)")
-	flag.StringVar(&cfg.GCSPrefix, "gcs-prefix", cfg.GCSPrefix, "Object key prefix inside GCS bucket (GCS_PREFIX)")
-	flag.StringVar(&cfg.GCSCredentialsFile, "gcs-credentials-file", cfg.GCSCredentialsFile, "Path to GCP Service Account JSON key (GCS_CREDENTIALS_FILE / GOOGLE_APPLICATION_CREDENTIALS)")
-	flag.BoolVar(&cfg.GCSPresignedURLs, "gcs-presigned-urls", cfg.GCSPresignedURLs, "Return 15-min GCS V4 signed URLs instead of proxying via /generated/ (requires Service Account JSON)")
 	flag.StringVar(&cfg.STTProvider, "stt-provider", cfg.STTProvider, "STT backend: auto, whisper, http, gemini, sim")
 	flag.StringVar(&cfg.STTURL, "stt-url", cfg.STTURL, "Local HTTP STT endpoint (whisper-server / faster-whisper)")
 	flag.BoolVar(&cfg.STTAutoStart, "stt-auto-start", cfg.STTAutoStart, "Automatically start whisper-server if binary and model are present")

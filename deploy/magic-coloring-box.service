@@ -6,6 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=/var/lib/magic-coloring-box
+StateDirectory=magic-coloring-box
 EnvironmentFile=/etc/magic-coloring-box/magic-coloring-box.env
 ExecStart=/opt/magic-coloring-box/magic-coloring-box
 Restart=always

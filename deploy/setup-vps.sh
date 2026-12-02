@@ -43,6 +43,7 @@ fetch_deploy_file() {
 }
 
 mkdir -p /opt/magic-coloring-box /etc/magic-coloring-box /var/lib/magic-coloring-box/generated
+chmod 0755 /var/lib/magic-coloring-box /var/lib/magic-coloring-box/generated
 
 fetch_deploy_file "update-vps.sh" "/opt/magic-coloring-box/update-vps.sh" "0755"
 fetch_deploy_file "magic-coloring-box.service" "/etc/systemd/system/magic-coloring-box.service" "0644"

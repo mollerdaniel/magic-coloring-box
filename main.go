@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -50,7 +49,6 @@ type Brain struct {
 	defaultImageMode string
 	printer          Printer
 	outputDir        string
-	gcs              *GCSStore
 	cleanup          func()
 
 	printMu       sync.Mutex
@@ -185,16 +183,6 @@ func newBrain(cfg Config) *Brain {
 		defaultImgMode = "fake"
 	}
 
-	var gcsStore *GCSStore
-	if strings.TrimSpace(cfg.GCSBucket) != "" {
-		var err error
-		gcsStore, err = NewGCSStore(cfg)
-		if err != nil {
-			log.Fatalf("Failed to initialize GCS storage: %v", err)
-		}
-		log.Printf("☁️  [Storage] GCS bucket=%s prefix=%s presigned=%v", cfg.GCSBucket, cfg.GCSPrefix, cfg.GCSPresignedURLs)
-	}
-
 	if cfg.DryRun {
 		return &Brain{
 			stt:              stt,
@@ -207,7 +195,6 @@ func newBrain(cfg Config) *Brain {
 			defaultImageMode: defaultImgMode,
 			printer:          printer,
 			outputDir:        cfg.OutputDir,
-			gcs:              gcsStore,
 			cleanup:          cleanup,
 		}
 	}
@@ -237,7 +224,6 @@ func newBrain(cfg Config) *Brain {
 		defaultImageMode: defaultImgMode,
 		printer:          printer,
 		outputDir:        cfg.OutputDir,
-		gcs:              gcsStore,
 		cleanup:          cleanup,
 		printCooldown:    defaultPrintCooldown,
 	}
@@ -319,27 +305,13 @@ func (b *Brain) ProcessTextWithMode(text, imageMode string) (ProcessResult, erro
 		ImageMode:   mode,
 		ImageEngine: imgEngine,
 	}
-	item := GalleryItem{
+	b.saveGalleryMetadata(GalleryItem{
 		ImageID:   res.ImageID,
 		ImageURL:  res.ImageURL,
 		Text:      res.Text,
 		Prompt:    res.Prompt,
 		CreatedAt: res.CreatedAt,
-	}
-	if b.gcs != nil {
-		imgBytes, err := os.ReadFile(imgPath)
-		if err != nil {
-			return res, fmt.Errorf("read generated image for GCS upload: %w", err)
-		}
-		stored, err := b.gcs.AddItem(context.Background(), item, imgBytes, contentTypeForExt(ext))
-		if err != nil {
-			return res, fmt.Errorf("upload image to GCS: %w", err)
-		}
-		res.ImageURL = stored.ImageURL
-		_ = os.Remove(imgPath)
-		return res, nil
-	}
-	b.saveGalleryMetadata(item)
+	})
 	return res, nil
 }
 
@@ -356,9 +328,6 @@ func (b *Brain) saveGalleryMetadata(item GalleryItem) {
 }
 
 func (b *Brain) ListGallery(limit int) ([]GalleryItem, error) {
-	if b.gcs != nil {
-		return b.gcs.ListItems(context.Background(), limit)
-	}
 	entries, err := os.ReadDir(b.outputDir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -451,13 +420,6 @@ func (b *Brain) resolveImagePath(imageID string) (string, error) {
 }
 
 func (b *Brain) DeleteGalleryItem(imageID string) error {
-	if b.gcs != nil {
-		if err := b.gcs.DeleteItem(context.Background(), imageID); err != nil {
-			return err
-		}
-		log.Printf("🗑️  [Gallery:GCS] Deleted %s", imageID)
-		return nil
-	}
 	imgPath, err := b.resolveImagePath(imageID)
 	if err != nil {
 		return err
@@ -614,23 +576,8 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 	// Serve embedded static assets (audio clips, etc.)
 	mux.Handle("/assets/", http.FileServer(http.FS(frontendAssets)))
 
-	// Serve generated coloring pages (from GCS proxy when configured, or local dir; protected when APP_PASSWORD is set)
-	localGeneratedHandler := http.StripPrefix("/generated/", http.FileServer(http.Dir(cfg.OutputDir)))
-	mux.Handle("/generated/", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if brain.gcs == nil {
-			localGeneratedHandler.ServeHTTP(w, r)
-			return
-		}
-		fileName := strings.TrimPrefix(r.URL.Path, "/generated/")
-		data, contentType, err := brain.gcs.GetImage(r.Context(), fileName)
-		if err != nil {
-			http.Error(w, "Not found", http.StatusNotFound)
-			return
-		}
-		w.Header().Set("Content-Type", contentType)
-		w.Header().Set("Cache-Control", "private, max-age=3600")
-		_, _ = w.Write(data)
-	})))
+	// Serve generated coloring pages locally (protected when APP_PASSWORD is set)
+	mux.Handle("/generated/", requireAuth(http.StripPrefix("/generated/", http.FileServer(http.Dir(cfg.OutputDir)))))
 
 	handleGallery := func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -858,43 +805,10 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			return
 		}
 
-		var imgPath string
-		var cleanupTemp func()
-		if brain.gcs != nil {
-			fileName, resolveErr := brain.gcs.ResolveFileName(r.Context(), body.ImageID)
-			if resolveErr != nil {
-				http.Error(w, resolveErr.Error(), http.StatusNotFound)
-				return
-			}
-			imgBytes, _, dlErr := brain.gcs.GetImage(r.Context(), fileName)
-			if dlErr != nil {
-				http.Error(w, dlErr.Error(), http.StatusNotFound)
-				return
-			}
-			tmpFile, tmpErr := os.CreateTemp("", "magic-print-*"+filepath.Ext(fileName))
-			if tmpErr != nil {
-				http.Error(w, "Failed to prepare print file", http.StatusInternalServerError)
-				return
-			}
-			if _, wErr := tmpFile.Write(imgBytes); wErr != nil {
-				_ = tmpFile.Close()
-				_ = os.Remove(tmpFile.Name())
-				http.Error(w, "Failed to write print file", http.StatusInternalServerError)
-				return
-			}
-			_ = tmpFile.Close()
-			imgPath = tmpFile.Name()
-			cleanupTemp = func() { _ = os.Remove(tmpFile.Name()) }
-		} else {
-			var resolveErr error
-			imgPath, resolveErr = brain.resolveImagePath(body.ImageID)
-			if resolveErr != nil {
-				http.Error(w, resolveErr.Error(), http.StatusNotFound)
-				return
-			}
-		}
-		if cleanupTemp != nil {
-			defer cleanupTemp()
+		imgPath, err := brain.resolveImagePath(body.ImageID)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
 		}
 
 		brain.printMu.Lock()
