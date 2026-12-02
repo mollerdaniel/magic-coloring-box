@@ -486,6 +486,12 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 		})
 	}
 
+	uiVersion := ""
+	if htmlBytes, err := frontendAssets.ReadFile("index.html"); err == nil {
+		sum := sha256.Sum256(htmlBytes)
+		uiVersion = hex.EncodeToString(sum[:6])
+	}
+
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)
@@ -503,8 +509,10 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"status":           "ok",
+			"uiVersion":        uiVersion,
 			"dryRun":           cfg.DryRun,
 			"devMode":          cfg.DevMode,
 			"defaultImageMode": brain.defaultImageMode,

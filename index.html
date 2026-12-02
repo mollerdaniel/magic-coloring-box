@@ -1157,6 +1157,9 @@ html,body{
 </div>
 
 <script>
+let bgPaused=document.hidden;
+let starsRafId=0, dustRafId=0;
+let initialUiVersion='', lastHealthCheckAt=Date.now();
 /* ═══════════════ ENCHANTED NIGHT SKY CANVAS ═══════════════ */
 (()=>{
   const cv=document.getElementById('bg-canvas'),cx=cv.getContext('2d');
@@ -1223,7 +1226,9 @@ html,body{
   setTimeout(spawnMeteor, 1600);
 
   let t=0, aT=0;
-  (function loop(){
+  function loop(){
+    starsRafId=0;
+    if(bgPaused) return;
     t++; aT+=.0035;
     // Deep twilight sky
     const sky=cx.createRadialGradient(W*.25,H*.15,0,W*.5,H*.55,Math.max(W,H));
@@ -1305,8 +1310,10 @@ html,body{
       if(f.y<-20){f.y=H+10;f.x=Math.random()*W;}
     });
 
-    requestAnimationFrame(loop);
-  })();
+    if(!bgPaused) starsRafId=requestAnimationFrame(loop);
+  }
+  window.startStarsLoop=()=>{ if(!bgPaused && !starsRafId) starsRafId=requestAnimationFrame(loop); };
+  if(!bgPaused) starsRafId=requestAnimationFrame(loop);
 })();
 
 /* ═══════════════ FAIRY DUST & VORTEX PARTICLE ENGINE ═══════════════ */
@@ -1373,7 +1380,7 @@ function spawnTrailDust(x,y,count=3){
 
 // Continuous emitter for listening & generating vortex
 setInterval(()=>{
-  if(dustMode==='idle')return;
+  if(bgPaused || dustMode==='idle')return;
   const c=getOrbCenter();
   if(dustMode==='listening'){
     const count=2 + Math.round(dustEnergy*5);
@@ -1414,7 +1421,8 @@ setInterval(()=>{
   }
 },55);
 
-(function dustLoop(){
+function dustLoop(){
+  dustRafId=0;
   dustCX.clearRect(0,0,dustW,dustH);
   for(let i=dustPts.length-1;i>=0;i--){
     const p=dustPts[i];
@@ -1443,8 +1451,10 @@ setInterval(()=>{
     }
     dustCX.restore();
   }
-  requestAnimationFrame(dustLoop);
-})();
+  if(!bgPaused) dustRafId=requestAnimationFrame(dustLoop);
+}
+function startDustLoop(){ if(!bgPaused && !dustRafId) dustRafId=requestAnimationFrame(dustLoop); }
+if(!bgPaused) dustRafId=requestAnimationFrame(dustLoop);
 
 /* ═══════════════ SOUND & FAIRYTALE AUDIO ENGINE ═══════════════ */
 let _actx=null, soundEnabled=true;
@@ -1771,6 +1781,7 @@ const eyesStar=document.getElementById('eyes-star');
 
 let eyeT=0;
 setInterval(()=>{
+  if(bgPaused) return;
   eyeT+=.07;
   const ex=Math.sin(eyeT)*2.2, ey=Math.cos(eyeT*.65)*1.4;
   pupilL.setAttribute('cx',55+ex); pupilL.setAttribute('cy',54.5+ey);
@@ -2233,7 +2244,9 @@ authForm.addEventListener('submit',async e=>{
   }
 });
 
-fetch('/health').then(r=>r.json()).then(d=>{
+fetch('/health',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+  if(d.uiVersion) initialUiVersion=d.uiVersion;
+  lastHealthCheckAt=Date.now();
   if(!sessionStorage.getItem('malarladan_image_mode') && d.defaultImageMode){
     imageMode = d.defaultImageMode === 'fake' ? 'fake' : 'real';
     syncDevToggleUI();
@@ -2262,6 +2275,41 @@ fetch('/health').then(r=>r.json()).then(d=>{
     refreshGalleryCount();
   }
 }).catch(()=>modeBadge.textContent='✨ Målarlådan');
+
+function pauseBackgroundApp(){
+  bgPaused=true;
+  if(starsRafId){ cancelAnimationFrame(starsRafId); starsRafId=0; }
+  if(dustRafId){ cancelAnimationFrame(dustRafId); dustRafId=0; }
+  if(state==='asking' || state==='listening'){
+    stopVoiceClip('ask');
+    cleanupMic();
+    goIdle();
+  }
+  if(_actx && _actx.state==='running'){
+    _actx.suspend().catch(()=>{});
+  }
+}
+
+function resumeBackgroundApp(){
+  if(!bgPaused) return;
+  bgPaused=false;
+  if(window.startStarsLoop) window.startStarsLoop();
+  startDustLoop();
+  if(state==='idle' && Date.now()-lastHealthCheckAt > 120000){
+    lastHealthCheckAt=Date.now();
+    fetch('/health',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+      if(initialUiVersion && d.uiVersion && d.uiVersion !== initialUiVersion){
+        location.reload();
+      }
+    }).catch(()=>{});
+  }
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ pauseBackgroundApp(); }
+  else{ resumeBackgroundApp(); }
+});
+window.addEventListener('pagehide', pauseBackgroundApp);
 
 function clearSpellMessages(){
   if(spellMsgTimer){clearInterval(spellMsgTimer); spellMsgTimer=null;}
