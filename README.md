@@ -58,7 +58,7 @@ DEV_MODE=false
 STT_PROVIDER=gemini
 PRINTER_MODE=ipp
 PRINTER_IPV4=true
-PRINTER_URL=http://<YOUR_HOME_DDNS_OR_IP>:1631/ipp/print
+PRINTER_URL=http://<YOUR_PRINTER_OR_HOST>:631/ipp/print
 ```
 
 *(If printing over WAN via IPv4 port-forwarding, restrict the firewall/NAT rule to your VPS IPv4 and keep `PRINTER_IPV4=true`.)*
