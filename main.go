@@ -1,7 +1,11 @@
 package main
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"crypto/subtle"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -437,6 +441,50 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 	processSem := make(chan struct{}, maxConcurrentProcess)
 	var rateMu sync.Mutex
 	var processHits []time.Time
+	var authMu sync.Mutex
+	var authHits []time.Time
+
+	appPass := strings.TrimSpace(cfg.AppPassword)
+	expectedCookieVal := ""
+	if appPass != "" {
+		macKey := sha256.Sum256([]byte("magic-coloring-box-hmac-key:" + appPass))
+		mac := hmac.New(sha256.New, macKey[:])
+		mac.Write([]byte("magic_auth_v1"))
+		expectedCookieVal = hex.EncodeToString(mac.Sum(nil))
+	}
+
+	isAuthorized := func(r *http.Request) bool {
+		if appPass == "" {
+			return true
+		}
+		if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") {
+			token := strings.TrimSpace(strings.TrimPrefix(auth, "Bearer "))
+			if subtle.ConstantTimeCompare([]byte(token), []byte(appPass)) == 1 {
+				return true
+			}
+		}
+		if c, err := r.Cookie("magic_auth"); err == nil && expectedCookieVal != "" {
+			if subtle.ConstantTimeCompare([]byte(c.Value), []byte(expectedCookieVal)) == 1 {
+				return true
+			}
+		}
+		return false
+	}
+
+	requireAuth := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !isAuthorized(r) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"error":  "Inloggning krävs 🔒",
+					"reason": "unauthorized",
+				})
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
@@ -460,6 +508,8 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			"dryRun":           cfg.DryRun,
 			"devMode":          cfg.DevMode,
 			"defaultImageMode": brain.defaultImageMode,
+			"authRequired":     appPass != "",
+			"authenticated":    isAuthorized(r),
 			"hasApiKey":        cfg.GeminiAPIKey != "",
 			"sttEngine":        brain.sttName,
 			"imageModel":       cfg.GeminiImageModel,
@@ -467,11 +517,67 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 		})
 	})
 
+	mux.HandleFunc("/api/v1/auth", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if appPass == "" {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"authenticated": true})
+			return
+		}
+		now := time.Now()
+		authMu.Lock()
+		cutoff := now.Add(-1 * time.Minute)
+		kept := authHits[:0]
+		for _, ts := range authHits {
+			if ts.After(cutoff) {
+				kept = append(kept, ts)
+			}
+		}
+		if len(kept) >= 10 {
+			authHits = kept
+			authMu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": "För många försök — vänta en minut ⏳"})
+			return
+		}
+		authHits = append(kept, now)
+		authMu.Unlock()
+
+		r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
+		var body struct {
+			Password string `json:"password"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+			return
+		}
+		if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(body.Password)), []byte(appPass)) != 1 {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnauthorized)
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": "Fel kod 🔑"})
+			return
+		}
+		http.SetCookie(w, &http.Cookie{
+			Name:     "magic_auth",
+			Value:    expectedCookieVal,
+			Path:     "/",
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			MaxAge:   30 * 24 * 3600,
+		})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"authenticated": true})
+	})
+
 	// Serve embedded static assets (audio clips, etc.)
 	mux.Handle("/assets/", http.FileServer(http.FS(frontendAssets)))
 
-	// Serve generated coloring pages locally
-	mux.Handle("/generated/", http.StripPrefix("/generated/", http.FileServer(http.Dir(cfg.OutputDir))))
+	// Serve generated coloring pages locally (protected when APP_PASSWORD is set)
+	mux.Handle("/generated/", requireAuth(http.StripPrefix("/generated/", http.FileServer(http.Dir(cfg.OutputDir)))))
 
 	handleGallery := func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -518,10 +624,10 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		}
 	}
-	mux.HandleFunc("/api/v1/gallery", handleGallery)
-	mux.HandleFunc("/api/v1/gallery/", handleGallery)
+	mux.Handle("/api/v1/gallery", requireAuth(http.HandlerFunc(handleGallery)))
+	mux.Handle("/api/v1/gallery/", requireAuth(http.HandlerFunc(handleGallery)))
 
-	mux.HandleFunc("/api/v1/process", func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle("/api/v1/process", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -674,9 +780,9 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 		log.Printf("🗣️  Text: [%s] -> 🖼️  Image: [%s] (mode=%s)", res.Text, res.ImageURL, res.ImageMode)
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(res)
-	})
+	})))
 
-	mux.HandleFunc("/api/v1/print", func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle("/api/v1/print", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -772,7 +878,7 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			"copies":  copies,
 			"imageId": body.ImageID,
 		})
-	})
+	})))
 
 	return mux
 }

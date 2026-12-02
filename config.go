@@ -11,6 +11,7 @@ type Config struct {
 	Port             string
 	DryRun           bool
 	DevMode          bool
+	AppPassword      string
 	PrinterName      string
 	PrinterMode      string
 	PrinterURL       string
@@ -64,6 +65,7 @@ func loadConfig() Config {
 		Port:             envOrDefault("PORT", ":8080"),
 		DryRun:           envBoolOrDefault("DRY_RUN", defaultDryRun),
 		DevMode:          envBoolOrDefault("DEV_MODE", false),
+		AppPassword:      envOrDefault("APP_PASSWORD", ""),
 		PrinterName:      envOrDefault("PRINTER_NAME", "HP_LaserJet_M110w"),
 		PrinterMode:      envOrDefault("PRINTER_MODE", "auto"),
 		PrinterURL:       envOrDefault("PRINTER_URL", ""),
@@ -85,6 +87,7 @@ func loadConfig() Config {
 	flag.StringVar(&cfg.Port, "port", cfg.Port, "HTTP listen address (e.g. :8080)")
 	flag.BoolVar(&cfg.DryRun, "dry-run", cfg.DryRun, "Use simulated AI/printing instead of real APIs and CUPS")
 	flag.BoolVar(&cfg.DevMode, "dev-mode", cfg.DevMode, "Default UI image mode to fake (prompt popup + offline image) while keeping real STT/prompt")
+	flag.StringVar(&cfg.AppPassword, "app-password", cfg.AppPassword, "Optional password/PIN required for API & gallery access (APP_PASSWORD)")
 	flag.StringVar(&cfg.PrinterName, "printer", cfg.PrinterName, "CUPS/AirPrint printer name (empty for system default)")
 	flag.StringVar(&cfg.PrinterMode, "printer-mode", cfg.PrinterMode, "Printer backend: auto, ipp, cups")
 	flag.StringVar(&cfg.PrinterURL, "printer-url", cfg.PrinterURL, "Direct AirPrint/IPP endpoint (e.g. http://printer.local:631/ipp/print)")

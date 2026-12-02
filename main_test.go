@@ -727,6 +727,75 @@ func TestOOMUploadLimitAndProcessRateLimit(t *testing.T) {
 	}
 }
 
+func TestOptionalAppPasswordAuth(t *testing.T) {
+	outDir := t.TempDir()
+	cfg := Config{DryRun: true, AppPassword: "hemlig-familjekod", OutputDir: outDir, STTProvider: "sim"}
+	brain := newBrain(cfg)
+	router := newRouter(brain, cfg)
+
+	// 1. Unauthenticated requests to gallery, process, print, and generated must be rejected (401)
+	for _, tc := range []struct {
+		method string
+		path   string
+		body   string
+	}{
+		{http.MethodGet, "/api/v1/gallery", ""},
+		{http.MethodDelete, "/api/v1/gallery/page_123", ""},
+		{http.MethodPost, "/api/v1/process", `{"text":"hund"}`},
+		{http.MethodPost, "/api/v1/print", `{"imageId":"page_123"}`},
+		{http.MethodGet, "/generated/page_123.png", ""},
+	} {
+		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+		if tc.body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("%s %s without auth: expected 401, got %d", tc.method, tc.path, rec.Code)
+		}
+	}
+
+	// 2. Wrong password -> 401
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth", strings.NewReader(`{"password":"fel"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("wrong password: expected 401, got %d", rec.Code)
+	}
+
+	// 3. Correct password -> 200 + magic_auth cookie -> allows process & gallery
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth", strings.NewReader(`{"password":"hemlig-familjekod"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("valid password: expected 200, got %d", rec.Code)
+	}
+	cookies := rec.Result().Cookies()
+	if len(cookies) == 0 || cookies[0].Name != "magic_auth" {
+		t.Fatalf("expected magic_auth cookie, got %+v", cookies)
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/process", strings.NewReader(`{"text":"hund"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.AddCookie(cookies[0])
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("authenticated process: expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/gallery", nil)
+	req.AddCookie(cookies[0])
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("authenticated gallery: expected 200, got %d", rec.Code)
+	}
+}
+
 func decodePWGPackBitsLine(enc []byte, width int) ([]byte, error) {
 	out := make([]byte, 0, width)
 	pos := 0

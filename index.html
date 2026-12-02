@@ -1023,6 +1023,23 @@ html,body{
   </div>
 </div>
 
+<!-- AUTH UNLOCK MODAL (only shown when APP_PASSWORD is set) -->
+<div id="auth-modal" class="popup-backdrop" role="dialog" aria-modal="true">
+  <div class="popup-card">
+    <div class="popup-head">
+      <div class="popup-title" id="auth-title">🔑 Lås upp Målarlådan</div>
+    </div>
+    <form id="auth-form" style="display:flex;flex-direction:column;gap:12px">
+      <input id="auth-input" type="password" autocomplete="current-password" placeholder="Skriv familjekoden…"
+        style="width:100%;min-height:48px;padding:10px 16px;border-radius:16px;border:1.5px solid rgba(255,215,0,.45);background:rgba(0,0,0,.35);color:#fff;font-family:'Nunito',sans-serif;font-size:1.05rem;font-weight:800;outline:none">
+      <div id="auth-err" style="display:none;color:#ffb3c0;font-size:.88rem;font-weight:800"></div>
+      <div class="popup-actions">
+        <button class="popup-btn primary" id="auth-submit" type="submit">✨ Lås upp</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- ERROR POPUP MODAL -->
 <div id="error-modal" class="popup-backdrop" role="alertdialog" aria-modal="true">
   <div class="popup-card is-error">
@@ -1517,7 +1534,11 @@ const I18N = {
     micFailed: name => `Kunde inte starta mikrofonen (${name || 'okänt fel'}) 🎤`,
     micTooShort: 'Jag hörde inget riktigt — prova igen! 🎤',
     micNoAudio: 'Ingen ljudfil spelades in — prova igen! 🎤',
-    genericErr: 'Hoppsan, försök igen! 😅'
+    genericErr: 'Hoppsan, försök igen! 😅',
+    authTitle: '🔑 Lås upp Målarlådan',
+    authPlaceholder: 'Skriv familjekoden…',
+    authSubmit: '✨ Lås upp',
+    authWrong: 'Fel kod — försök igen! 🔑'
   },
   de: {
     pageTitle: 'Olivia & Nils Malkiste ✨',
@@ -1593,7 +1614,11 @@ const I18N = {
     micFailed: name => `Mikrofon konnte nicht gestartet werden (${name || 'unbekannter Fehler'}) 🎤`,
     micTooShort: 'Ich habe nichts richtig gehört — nochmal versuchen! 🎤',
     micNoAudio: 'Keine Audiodatei aufgenommen — nochmal versuchen! 🎤',
-    genericErr: 'Hoppla, nochmal versuchen! 😅'
+    genericErr: 'Hoppla, nochmal versuchen! 😅',
+    authTitle: '🔑 Malkiste entsperren',
+    authPlaceholder: 'Familiencode eingeben…',
+    authSubmit: '✨ Entsperren',
+    authWrong: 'Falscher Code — nochmal versuchen! 🔑'
   }
 };
 
@@ -2117,6 +2142,49 @@ devToggle.addEventListener('click',()=>{
   statusBub.textContent=imageMode==='fake' ? T().devSwitchedFake : T().devSwitchedReal;
 });
 
+const authModal=document.getElementById('auth-modal');
+const authForm=document.getElementById('auth-form');
+const authInput=document.getElementById('auth-input');
+const authErr=document.getElementById('auth-err');
+const authTitleEl=document.getElementById('auth-title');
+const authSubmitBtn=document.getElementById('auth-submit');
+
+function showAuthModal(){
+  authTitleEl.textContent=T().authTitle;
+  authInput.placeholder=T().authPlaceholder;
+  authSubmitBtn.textContent=T().authSubmit;
+  authErr.style.display='none';
+  authModal.classList.add('show');
+  setTimeout(()=>authInput.focus(),150);
+}
+
+authForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const password=authInput.value.trim();
+  if(!password) return;
+  try{
+    const r=await fetch('/api/v1/auth',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({password})
+    });
+    if(!r.ok){
+      const errObj=await parseErrorResponse(r);
+      authErr.textContent=errObj.error || T().authWrong;
+      authErr.style.display='block';
+      soundError();
+      return;
+    }
+    soundTap();
+    authInput.value='';
+    authModal.classList.remove('show');
+    refreshGalleryCount();
+  }catch{
+    authErr.textContent=T().errNetMsg;
+    authErr.style.display='block';
+  }
+});
+
 fetch('/health').then(r=>r.json()).then(d=>{
   if(!sessionStorage.getItem('malarladan_image_mode') && d.defaultImageMode){
     imageMode = d.defaultImageMode === 'fake' ? 'fake' : 'real';
@@ -2129,6 +2197,11 @@ fetch('/health').then(r=>r.json()).then(d=>{
     modeBadge.textContent=`🛠️ Dev · ${d.sttEngine}`;
   }else{
     modeBadge.textContent=`✨ Prod · ${imgModel || d.sttEngine}`;
+  }
+  if(d.authRequired && !d.authenticated){
+    showAuthModal();
+  } else {
+    refreshGalleryCount();
   }
 }).catch(()=>modeBadge.textContent='✨ Målarlådan');
 
@@ -2713,7 +2786,6 @@ function openSavedDrawing(item){
 
 galleryBtn.addEventListener('click', openGallery);
 galleryClose.addEventListener('click', closeGallery);
-refreshGalleryCount();
 
 const PRINT_COOLDOWN_MS = 4000;
 let isPrinting=false, printCooldownTimer=null;
