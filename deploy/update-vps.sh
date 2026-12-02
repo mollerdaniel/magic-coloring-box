@@ -4,7 +4,10 @@ set -euo pipefail
 ENV_FILE="/etc/magic-coloring-box/magic-coloring-box.env"
 INSTALL_BIN="/opt/magic-coloring-box/magic-coloring-box"
 SHA_FILE="/opt/magic-coloring-box/magic-coloring-box.sha256"
-ASSET_NAME="magic-coloring-box-linux-amd64"
+case "$(uname -m)" in
+  aarch64|arm64) ASSET_NAME="magic-coloring-box-linux-arm64" ;;
+  *) ASSET_NAME="magic-coloring-box-linux-amd64" ;;
+esac
 
 if [[ -f "$ENV_FILE" ]]; then
   set -a

@@ -222,7 +222,7 @@ html,body{
 }
 #gallery-empty .big-emoji{font-size:3.2rem}
 
-/* DEV MODE TOGGLE (discreet corner pill) */
+/* DEV MODE TOGGLE (discreet corner pill, only shown in dev/demo mode) */
 #dev-toggle{
   position:fixed;bottom:calc(var(--safe-bottom) + 10px);right:10px;z-index:25;
   height:34px;padding:0 12px;border-radius:18px;
@@ -230,10 +230,21 @@ html,body{
   border:1.5px solid rgba(255,255,255,.22);
   color:rgba(255,255,255,.88);font-family:'Nunito',sans-serif;
   font-size:.74rem;font-weight:900;cursor:pointer;
-  display:flex;align-items:center;gap:5px;
+  display:none;align-items:center;gap:5px;
   box-shadow:0 4px 14px rgba(0,0,0,.35);
   transition:transform .15s,border-color .2s,background .2s;
 }
+#dev-toast{
+  position:fixed;bottom:calc(var(--safe-bottom) + 52px);right:10px;z-index:26;
+  max-width:min(320px,calc(100vw - 24px));
+  padding:8px 14px;border-radius:14px;
+  background:rgba(15,6,40,.9);border:1.5px solid rgba(255,215,0,.45);
+  color:#fff;font-size:.82rem;font-weight:800;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;transform:translateY(6px);
+  transition:opacity .2s,transform .2s;
+}
+#dev-toast.show{opacity:1;transform:translateY(0)}
 #dev-toggle:active{transform:scale(.9)}
 #dev-toggle.fake{
   border-color:rgba(255,215,0,.7);
@@ -867,6 +878,7 @@ html,body{
 </button>
 <div id="mode-badge">Laddar…</div>
 <button id="dev-toggle" type="button" title="Växla mellan riktig AI-bild och fejkbild med prompt-popup">🖼️ Riktig bild</button>
+<div id="dev-toast" role="status" aria-live="polite"></div>
 
 <div id="app">
   <!-- TOP -->
@@ -2157,12 +2169,21 @@ function syncDevToggleUI(){
   devToggle.textContent=isFake ? T().devFake : T().devReal;
 }
 
+const devToast=document.getElementById('dev-toast');
+let devToastTimer=null;
+function showDevToast(msg){
+  devToast.textContent=msg;
+  devToast.classList.add('show');
+  clearTimeout(devToastTimer);
+  devToastTimer=setTimeout(()=>devToast.classList.remove('show'), 2200);
+}
+
 devToggle.addEventListener('click',()=>{
   soundTap();
   imageMode=(imageMode==='fake')?'real':'fake';
   sessionStorage.setItem('malarladan_image_mode', imageMode);
   syncDevToggleUI();
-  statusBub.textContent=imageMode==='fake' ? T().devSwitchedFake : T().devSwitchedReal;
+  showDevToast(imageMode==='fake' ? T().devSwitchedFake : T().devSwitchedReal);
 });
 
 const authModal=document.getElementById('auth-modal');
@@ -2216,10 +2237,14 @@ fetch('/health').then(r=>r.json()).then(d=>{
   const imgModel=(d.imageModel||'').replace(/^gemini-/,'');
   if(d.dryRun){
     modeBadge.textContent=`🧪 Demo · ${d.sttEngine}`;
+    devToggle.style.display='flex';
   }else if(d.devMode){
     modeBadge.textContent=`🛠️ Dev · ${d.sttEngine}`;
+    devToggle.style.display='flex';
   }else{
     modeBadge.textContent=`✨ Prod · ${imgModel || d.sttEngine}`;
+    devToggle.style.display='none';
+    imageMode='real';
   }
   if(d.authRequired && !d.authenticated){
     showAuthModal();
