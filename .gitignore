@@ -8,5 +8,7 @@ start-live.bat
 *.env
 .env*
 !deploy/*.env.example
+*service-account*.json
+gcs-service-account.json
 input_audio.wav
 dummy_audio.wav
