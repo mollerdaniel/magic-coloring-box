@@ -1,0 +1,47 @@
+name: Build & Publish Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run tests
+        run: go test -v ./...
+
+      - name: Build Linux binaries
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p dist
+          GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o dist/magic-coloring-box-linux-amd64 .
+          GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o dist/magic-coloring-box-linux-arm64 .
+          (cd dist && sha256sum magic-coloring-box-linux-amd64 > magic-coloring-box-linux-amd64.sha256)
+          (cd dist && sha256sum magic-coloring-box-linux-arm64 > magic-coloring-box-linux-arm64.sha256)
+
+      - name: Publish latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Build
+          prerelease: false
+          make_latest: true
+          files: |
+            dist/magic-coloring-box-linux-amd64
+            dist/magic-coloring-box-linux-amd64.sha256
+            dist/magic-coloring-box-linux-arm64
+            dist/magic-coloring-box-linux-arm64.sha256

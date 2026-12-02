@@ -1,0 +1,12 @@
+bin/
+models/
+generated/
+*.exe
+magic-coloring-box-arm64
+magic-coloring-box-linux-amd64
+start-live.bat
+*.env
+.env*
+!deploy/*.env.example
+input_audio.wav
+dummy_audio.wav

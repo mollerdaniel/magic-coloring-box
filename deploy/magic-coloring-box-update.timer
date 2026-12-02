@@ -1,0 +1,11 @@
+[Unit]
+Description=Poll GitHub Releases every 30 minutes for magic-coloring-box updates
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=30min
+RandomizedDelaySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,25 @@
+[Unit]
+Description=Olivia & Nils Coloring Box (magic-coloring-box)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/lib/magic-coloring-box
+EnvironmentFile=/etc/magic-coloring-box/magic-coloring-box.env
+ExecStart=/opt/magic-coloring-box/magic-coloring-box
+Restart=always
+RestartSec=3
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/magic-coloring-box
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
