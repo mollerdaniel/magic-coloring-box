@@ -1,0 +1,8 @@
+[Unit]
+Description=Check GitHub latest release and update magic-coloring-box
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/magic-coloring-box/update-vps.sh

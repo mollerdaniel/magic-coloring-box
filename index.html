@@ -1,0 +1,2851 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Olivia &amp; Nils Målarlåda ✨</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+input{user-select:text;-webkit-user-select:text}
+:root{
+  --gold:#FFD700;
+  --gold-soft:#FFF3A1;
+  --pink:#FF6EB4;
+  --mint:#00E5CC;
+  --purple:#BF5FFF;
+  --blue:#4488FF;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,16px);
+}
+html,body{
+  width:100%;height:100%;height:100dvh;
+  overflow:hidden;
+  font-family:'Nunito',system-ui,-apple-system,sans-serif;
+  background:#0a031c;color:#fff;
+  touch-action:manipulation;
+}
+
+/* CANVASES */
+#bg-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#dust-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:45;pointer-events:none}
+
+/* FAIRYTALE HORIZON SILHOUETTE */
+#horizon{
+  position:fixed;left:0;right:0;bottom:0;height:min(22vh,170px);
+  z-index:1;pointer-events:none;opacity:.55;
+}
+#horizon svg{width:100%;height:100%;display:block}
+.castle-win{animation:winGlow 3.2s ease-in-out infinite alternate}
+.castle-win:nth-child(2n){animation-delay:1.1s}
+.castle-win:nth-child(3n){animation-delay:2.1s}
+@keyframes winGlow{from{opacity:.35}to{opacity:1}}
+
+/* APP LAYOUT */
+#app{
+  position:relative;z-index:10;
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+  align-items:center;
+  width:100%;height:100%;height:100dvh;
+  padding:calc(var(--safe-top) + 10px) 12px calc(var(--safe-bottom) + 10px);
+}
+
+/* TOP BAR */
+#top-bar{
+  display:flex;align-items:center;justify-content:center;
+  position:relative;padding:2px 12px;min-height:42px;
+}
+@media (max-width:720px){
+  #top-bar{margin-top:40px}
+}
+#title{
+  font-size:clamp(1.18rem,4.5vw,2.2rem);font-weight:900;letter-spacing:.02em;text-align:center;line-height:1.15;
+  background:linear-gradient(90deg,var(--gold),#ff9ce3,var(--mint),var(--gold-soft),var(--pink));
+  background-size:240% 100%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 18px rgba(255,215,0,.55));
+  animation:titlePop .9s cubic-bezier(.34,1.56,.64,1) both, titleShimmer 6s linear infinite;
+}
+@keyframes titlePop{from{opacity:0;transform:scale(.4) translateY(-28px)}to{opacity:1;transform:none}}
+@keyframes titleShimmer{0%{background-position:0% 50%}100%{background-position:240% 50%}}
+
+#mode-badge{
+  position:fixed;bottom:calc(var(--safe-bottom) + 10px);left:10px;
+  font-size:.66rem;padding:5px 10px;border-radius:20px;
+  background:rgba(15,6,40,.58);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.16);
+  color:rgba(255,255,255,.72);z-index:20;font-weight:800;
+}
+
+/* KID-FRIENDLY FLAG LANGUAGE TOGGLE (TOP-RIGHT) */
+#lang-btn{
+  position:fixed;top:calc(var(--safe-top) + 10px);right:10px;z-index:22;
+  height:40px;padding:0 12px 0 8px;border-radius:22px;
+  background:rgba(15,6,40,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1.5px solid rgba(255,215,0,.45);
+  color:#fff;font-family:'Nunito',sans-serif;font-size:.86rem;font-weight:900;
+  cursor:pointer;display:flex;align-items:center;gap:7px;
+  box-shadow:0 4px 16px rgba(0,0,0,.35);
+  transition:transform .15s,border-color .2s;
+}
+#lang-btn:active{transform:scale(.9)}
+#lang-flag{
+  width:24px;height:18px;border-radius:4px;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(255,255,255,.35);flex-shrink:0;display:block;
+}
+
+/* SOUND & GALLERY BUTTONS */
+#sound-btn{
+  position:fixed;top:calc(var(--safe-top) + 10px);left:10px;
+  width:40px;height:40px;border-radius:50%;
+  background:rgba(15,6,40,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1.5px solid rgba(255,255,255,.2);
+  color:#fff;font-size:1.05rem;cursor:pointer;z-index:20;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .15s;
+}
+#sound-btn:active{transform:scale(.88)}
+
+#gallery-btn{
+  position:fixed;top:calc(var(--safe-top) + 10px);left:58px;
+  height:40px;padding:0 14px;border-radius:22px;
+  background:linear-gradient(135deg,rgba(191,95,255,.45),rgba(255,110,180,.42));
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1.5px solid rgba(255,215,0,.45);
+  color:#fff;font-family:'Nunito',sans-serif;font-size:.88rem;font-weight:900;
+  cursor:pointer;z-index:20;
+  display:flex;align-items:center;gap:6px;
+  box-shadow:0 4px 16px rgba(191,95,255,.35);
+  transition:transform .15s,box-shadow .2s;
+}
+#gallery-btn:active{transform:scale(.9)}
+#gallery-count{
+  display:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;
+  background:var(--gold);color:#231048;font-size:.74rem;font-weight:900;
+  align-items:center;justify-content:center;
+}
+#gallery-count.has-items{display:inline-flex}
+
+/* GALLERY MODAL ("RITBOKEN") */
+#gallery-modal{
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;z-index:28;
+  display:flex;flex-direction:column;
+  padding:calc(var(--safe-top) + 14px) 14px calc(var(--safe-bottom) + 14px);
+  background:rgba(10,4,30,.92);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  opacity:0;pointer-events:none;transform:translateY(24px) scale(.97);
+  transition:opacity .32s ease,transform .35s cubic-bezier(.34,1.3,.64,1);
+}
+#gallery-modal.show{
+  opacity:1;pointer-events:auto;transform:none;
+}
+#gallery-header{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:0 4px 12px;max-width:960px;width:100%;margin:0 auto;
+}
+#gallery-title{
+  font-size:clamp(1.2rem,4.6vw,1.7rem);font-weight:900;
+  background:linear-gradient(90deg,var(--gold),var(--pink),var(--mint));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+#gallery-close{
+  min-width:44px;min-height:44px;padding:0 16px;border-radius:24px;
+  border:1.5px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.12);color:#fff;
+  font-family:'Nunito',sans-serif;font-size:1rem;font-weight:900;cursor:pointer;
+}
+#gallery-close:active{transform:scale(.9)}
+
+#gallery-scroll{
+  flex:1 1 auto;min-height:0;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;
+  max-width:960px;width:100%;margin:0 auto;padding:4px 2px 24px;
+}
+#gallery-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  gap:14px;
+}
+@media (min-width:640px){
+  #gallery-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px}
+}
+.gallery-item{
+  position:relative;
+  display:flex;flex-direction:column;gap:7px;
+  padding:9px;border-radius:16px;
+  background:rgba(255,255,255,.09);
+  border:1.5px solid rgba(255,215,0,.32);
+  cursor:pointer;text-align:left;color:#fff;font-family:'Nunito',sans-serif;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+  transition:transform .16s,border-color .2s,box-shadow .2s;
+}
+.gallery-item:hover{border-color:var(--gold);box-shadow:0 10px 28px rgba(255,215,0,.25)}
+.gallery-item:active{transform:scale(.96)}
+.gallery-del{
+  position:absolute;top:14px;right:14px;z-index:3;
+  min-width:34px;height:34px;padding:0 9px;border-radius:18px;
+  border:1.5px solid rgba(255,255,255,.35);
+  background:rgba(20,8,45,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  color:#fff;font-family:'Nunito',sans-serif;font-size:.82rem;font-weight:900;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;
+  box-shadow:0 3px 10px rgba(0,0,0,.35);
+  transition:background .15s,transform .14s;
+}
+.gallery-del:active{transform:scale(.88)}
+.gallery-del.confirming{
+  background:rgba(220,45,75,.94);border-color:#ffd0d8;padding:0 11px;
+}
+.gallery-thumb-wrap{
+  width:100%;aspect-ratio:4/5;border-radius:10px;
+  background:#fffef9;padding:6px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.gallery-thumb{
+  max-width:100%;max-height:100%;width:auto;height:auto;
+  object-fit:contain;display:block;border-radius:6px;
+}
+.gallery-caption{
+  font-size:.86rem;font-weight:800;color:var(--gold-soft);
+  line-height:1.25;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.gallery-date{
+  font-size:.72rem;font-weight:700;color:rgba(255,255,255,.6);
+}
+#gallery-empty{
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;text-align:center;padding:56px 20px;
+  color:rgba(255,255,255,.8);font-size:1.1rem;font-weight:800;
+}
+#gallery-empty .big-emoji{font-size:3.2rem}
+
+/* DEV MODE TOGGLE (discreet corner pill) */
+#dev-toggle{
+  position:fixed;bottom:calc(var(--safe-bottom) + 10px);right:10px;z-index:25;
+  height:34px;padding:0 12px;border-radius:18px;
+  background:rgba(15,6,40,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1.5px solid rgba(255,255,255,.22);
+  color:rgba(255,255,255,.88);font-family:'Nunito',sans-serif;
+  font-size:.74rem;font-weight:900;cursor:pointer;
+  display:flex;align-items:center;gap:5px;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+  transition:transform .15s,border-color .2s,background .2s;
+}
+#dev-toggle:active{transform:scale(.9)}
+#dev-toggle.fake{
+  border-color:rgba(255,215,0,.7);
+  background:rgba(70,45,10,.78);
+  color:var(--gold-soft);
+}
+
+/* SHARED DEV/ERROR POPUP MODAL */
+.popup-backdrop{
+  position:fixed;inset:0;z-index:75;
+  display:flex;align-items:center;justify-content:center;
+  padding:calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 16px);
+  background:rgba(8,3,22,.82);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  opacity:0;pointer-events:none;
+  transition:opacity .25s ease;
+}
+.popup-backdrop.show{opacity:1;pointer-events:auto}
+.popup-card{
+  width:100%;max-width:520px;max-height:86dvh;overflow-y:auto;
+  border-radius:22px;padding:20px;
+  background:linear-gradient(160deg,#24114c,#140830);
+  border:2px solid rgba(255,215,0,.45);
+  box-shadow:0 20px 60px rgba(0,0,0,.75),0 0 30px rgba(191,95,255,.25);
+  display:flex;flex-direction:column;gap:12px;
+  transform:scale(.92) translateY(14px);
+  transition:transform .28s cubic-bezier(.34,1.4,.64,1);
+  user-select:text;-webkit-user-select:text;
+}
+.popup-backdrop.show .popup-card{transform:none}
+.popup-card.is-error{border-color:rgba(255,95,120,.75);box-shadow:0 20px 60px rgba(0,0,0,.75),0 0 32px rgba(255,80,110,.25)}
+.popup-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.popup-title{font-size:1.15rem;font-weight:900;color:#fff}
+.popup-code{
+  font-size:.74rem;font-weight:900;padding:4px 10px;border-radius:12px;
+  background:rgba(255,85,115,.22);border:1px solid rgba(255,95,120,.55);color:#ffb3c0;
+  white-space:nowrap;
+}
+.popup-main-err{
+  padding:12px 14px;border-radius:14px;
+  background:rgba(255,70,100,.16);border:1.5px solid rgba(255,95,120,.45);
+  color:#ffe3e8;font-size:.96rem;font-weight:800;line-height:1.4;word-break:break-word;
+}
+.popup-meta{font-size:.78rem;color:rgba(255,255,255,.65);font-weight:700}
+.popup-label{font-size:.78rem;font-weight:900;color:var(--gold-soft);text-transform:uppercase;letter-spacing:.06em}
+.popup-box{
+  padding:12px 14px;border-radius:14px;
+  background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.16);
+  color:#f4f0ff;font-size:.9rem;font-weight:700;line-height:1.45;
+  white-space:pre-wrap;word-break:break-word;
+}
+.popup-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
+.popup-btn{
+  min-height:44px;padding:8px 18px;border-radius:22px;border:none;
+  font-family:'Nunito',sans-serif;font-size:.92rem;font-weight:900;
+  color:#fff;cursor:pointer;transition:transform .14s;
+}
+.popup-btn:active{transform:scale(.92)}
+.popup-btn.primary{background:linear-gradient(135deg,var(--pink),var(--purple))}
+.popup-btn.gold{background:linear-gradient(135deg,#f39c12,#e67e22)}
+.popup-btn.secondary{background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.25)}
+
+/* MAIN STAGE */
+#stage-wrap{
+  position:relative;
+  display:flex;align-items:center;justify-content:center;
+  min-height:0;width:100%;height:100%;
+}
+#stage{
+  position:relative;
+  width:min(340px,82vw,46dvh);
+  height:min(340px,82vw,46dvh);
+  flex-shrink:0;
+}
+
+/* AMBIENT AURA BEHIND ORB */
+#orb-aura{
+  position:absolute;left:50%;top:50%;
+  width:88%;height:88%;border-radius:50%;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(191,95,255,.35) 0%,rgba(0,229,204,.16) 45%,transparent 72%);
+  filter:blur(16px);pointer-events:none;z-index:1;
+  animation:auraBreathe 4.5s ease-in-out infinite;
+  transition:background .5s,transform .3s;
+}
+#orb-aura.listening{
+  background:radial-gradient(circle,rgba(255,110,180,.55) 0%,rgba(255,215,0,.22) 48%,transparent 74%);
+  animation:auraPulse 1.1s ease-in-out infinite;
+}
+#orb-aura.generating{
+  background:radial-gradient(circle,rgba(255,215,0,.6) 0%,rgba(191,95,255,.35) 45%,rgba(0,229,204,.2) 65%,transparent 78%);
+  animation:auraPulse .8s ease-in-out infinite;
+}
+@keyframes auraBreathe{0%,100%{transform:translate(-50%,-50%) scale(.94);opacity:.75}50%{transform:translate(-50%,-50%) scale(1.12);opacity:1}}
+@keyframes auraPulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.85}50%{transform:translate(-50%,-50%) scale(1.22);opacity:1}}
+
+/* SPELL CIRCLES (generating) */
+#spell-circle{
+  position:absolute;left:50%;top:50%;
+  width:104%;height:104%;
+  transform:translate(-50%,-50%) scale(.7);
+  pointer-events:none;z-index:2;opacity:0;
+  transition:opacity .5s,transform .6s cubic-bezier(.34,1.56,.64,1);
+}
+#spell-circle.active{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#spell-outer{transform-origin:100px 100px;animation:spinCW 7s linear infinite}
+#spell-inner{transform-origin:100px 100px;animation:spinCCW 4.5s linear infinite}
+@keyframes spinCW{to{transform:rotate(360deg)}}
+@keyframes spinCCW{to{transform:rotate(-360deg)}}
+
+/* VAD PROGRESS RING */
+#vad-ring-wrap{
+  position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  width:78%;height:78%;
+  pointer-events:none;z-index:6;
+  opacity:0;transition:opacity .25s;
+}
+#vad-ring-wrap.show{opacity:1}
+#vad-svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 8px rgba(255,215,0,.7))}
+#vad-track{fill:none;stroke:rgba(255,255,255,.16);stroke-width:5}
+#vad-max-arc{
+  fill:none;stroke:rgba(0,229,204,.45);stroke-width:2.5;
+  stroke-linecap:round;stroke-dasharray:0 1000;
+}
+#vad-arc{
+  fill:none;stroke:var(--gold);stroke-width:6;
+  stroke-linecap:round;
+  stroke-dasharray:0 1000;
+  transition:stroke .25s;
+}
+
+/* SOUNDWAVE RINGS WHILE SPEAKING */
+.voice-ring{
+  position:absolute;left:50%;top:50%;
+  width:64%;height:64%;border-radius:50%;
+  transform:translate(-50%,-50%) scale(1);
+  border:2.5px solid rgba(255,215,0,.7);
+  pointer-events:none;z-index:3;opacity:0;
+  animation:voiceRingOut 1.1s ease-out forwards;
+}
+@keyframes voiceRingOut{
+  0%{opacity:.85;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.65)}
+}
+
+/* THE MAGIC ORB */
+#orb{
+  position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  width:64%;height:64%;border-radius:50%;
+  cursor:pointer;z-index:5;border:none;outline:none;
+  background:
+    radial-gradient(circle at 32% 28%,rgba(255,255,255,.85) 0%,rgba(255,255,255,.25) 14%,transparent 32%),
+    radial-gradient(circle at 38% 35%,rgba(255,215,0,.55),rgba(191,95,255,.78) 38%,rgba(0,229,204,.58) 72%,rgba(19,20,74,.92) 100%);
+  box-shadow:
+    0 0 0 3px rgba(255,255,255,.22),
+    0 0 45px 12px rgba(191,95,255,.45),
+    0 0 95px 28px rgba(0,229,204,.22),
+    inset 0 -14px 30px rgba(12,5,40,.55),
+    inset 0 10px 24px rgba(255,255,255,.35);
+  transition:box-shadow .35s,filter .35s;
+  animation:orbFloat 3.8s ease-in-out infinite;
+  overflow:visible;
+}
+#orb::before{
+  content:'';position:absolute;inset:-6px;border-radius:50%;
+  border:2px dashed rgba(255,215,0,.38);
+  animation:spinCW 18s linear infinite;pointer-events:none;
+}
+#orb::after{
+  content:'';position:absolute;top:12%;left:20%;width:28%;height:16%;
+  border-radius:50%;background:rgba(255,255,255,.45);
+  transform:rotate(-24deg);filter:blur(2px);pointer-events:none;
+}
+#orb:active{transform:translate(-50%,-50%) scale(.91) !important}
+@keyframes orbFloat{
+  0%,100%{transform:translate(-50%,-50%) translateY(0) scale(1)}
+  50%{transform:translate(-50%,-50%) translateY(-10px) scale(1.02)}
+}
+#orb.listening{
+  animation:orbPulse 1.05s ease-in-out infinite;
+  background:
+    radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0%,rgba(255,255,255,.25) 14%,transparent 32%),
+    radial-gradient(circle at 38% 35%,rgba(255,215,0,.7),rgba(255,110,180,.88) 40%,rgba(191,95,255,.72) 74%,rgba(26,10,64,.94) 100%);
+  box-shadow:
+    0 0 0 7px rgba(255,110,180,.38),
+    0 0 65px 22px rgba(255,110,180,.55),
+    0 0 130px 45px rgba(255,215,0,.22),
+    inset 0 -14px 30px rgba(30,5,45,.5),
+    inset 0 10px 26px rgba(255,255,255,.4);
+}
+#orb.listening.speaking{
+  box-shadow:
+    0 0 0 10px rgba(255,215,0,.55),
+    0 0 80px 30px rgba(255,110,180,.7),
+    0 0 150px 55px rgba(0,229,204,.35),
+    inset 0 0 36px rgba(255,255,255,.45);
+}
+@keyframes orbPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.06)}}
+#orb.generating{
+  animation:orbMagic 1.7s ease-in-out infinite;
+  background:
+    radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0%,rgba(255,255,255,.3) 16%,transparent 35%),
+    conic-gradient(from 0deg,rgba(255,215,0,.9),rgba(255,110,180,.88),rgba(191,95,255,.9),rgba(0,229,204,.88),rgba(255,215,0,.9));
+  box-shadow:
+    0 0 0 6px rgba(255,215,0,.5),
+    0 0 75px 26px rgba(255,215,0,.55),
+    0 0 140px 50px rgba(191,95,255,.35),
+    inset 0 0 35px rgba(255,255,255,.4);
+}
+@keyframes orbMagic{
+  0%,100%{transform:translate(-50%,-50%) scale(1) rotate(0deg)}
+  50%{transform:translate(-50%,-50%) scale(1.08) rotate(180deg)}
+}
+
+#orb-icon{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:clamp(2.8rem,11vw,4.3rem);pointer-events:none;
+  filter:drop-shadow(0 0 16px rgba(255,255,255,.9));
+  transition:transform .3s;z-index:6;
+}
+#orb.generating #orb-icon{animation:counterSpin 1.7s ease-in-out infinite}
+@keyframes counterSpin{
+  0%,100%{transform:rotate(0deg) scale(1)}
+  50%{transform:rotate(-180deg) scale(1.15)}
+}
+
+/* VISUALIZER BARS */
+#visualizer{
+  position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:flex-end;justify-content:center;gap:4px;height:34px;
+  opacity:0;transition:opacity .25s;z-index:7;pointer-events:none;
+}
+.vis-bar{
+  width:5px;border-radius:4px;
+  background:linear-gradient(to top,var(--pink),var(--gold),#fff);
+  box-shadow:0 0 10px var(--pink);
+  min-height:5px;transition:height .06s ease;
+}
+
+/* VAD COUNTDOWN PILL */
+#vad-pill{
+  position:absolute;bottom:-46px;left:50%;transform:translateX(-50%) scale(.85);
+  padding:5px 14px;border-radius:20px;
+  background:rgba(15,5,40,.75);backdrop-filter:blur(8px);
+  border:1.5px solid rgba(255,215,0,.55);
+  color:var(--gold-soft);font-size:.82rem;font-weight:900;white-space:nowrap;
+  opacity:0;pointer-events:none;z-index:8;
+  transition:opacity .2s,transform .2s;
+  box-shadow:0 0 16px rgba(255,215,0,.35);
+}
+#vad-pill.show{opacity:1;transform:translateX(-50%) scale(1)}
+
+/* ANIMATED FAIRY UNICORN MASCOT */
+#mascot-wrap{
+  position:absolute;top:-6%;right:-6%;
+  width:42%;height:42%;z-index:9;cursor:pointer;
+  animation:mascotIdle 3.4s ease-in-out infinite;
+  transform-origin:bottom center;
+  filter:drop-shadow(0 8px 18px rgba(191,95,255,.45));
+}
+@keyframes mascotIdle{
+  0%,100%{transform:translateY(0) rotate(0deg)}
+  30%{transform:translateY(-10px) rotate(4deg)}
+  70%{transform:translateY(-5px) rotate(-3deg)}
+}
+#mascot-wrap.dance{animation:mascotDance .45s ease-in-out infinite}
+@keyframes mascotDance{
+  0%,100%{transform:translateY(0) rotate(-6deg) scale(1.02)}
+  50%{transform:translateY(-14px) rotate(6deg) scale(1.07)}
+}
+#mascot-wrap.cast{animation:mascotCast .7s ease-in-out infinite}
+@keyframes mascotCast{
+  0%,100%{transform:translateY(-4px) rotate(-5deg) scale(1.05)}
+  50%{transform:translateY(-16px) rotate(8deg) scale(1.1)}
+}
+#mascot-wrap.cheer{animation:mascotCheer .45s cubic-bezier(.34,1.56,.64,1) 5}
+@keyframes mascotCheer{
+  0%,100%{transform:translateY(0) rotate(0) scale(1)}
+  50%{transform:translateY(-24px) rotate(12deg) scale(1.18)}
+}
+
+/* Mascot wings & wand animations */
+#wing-l{transform-origin:42px 86px;animation:wingFlapL 1.1s ease-in-out infinite}
+#wing-r{transform-origin:78px 86px;animation:wingFlapR 1.1s ease-in-out infinite}
+#mascot-wrap.dance #wing-l,#mascot-wrap.cast #wing-l,#mascot-wrap.cheer #wing-l{animation-duration:.35s}
+#mascot-wrap.dance #wing-r,#mascot-wrap.cast #wing-r,#mascot-wrap.cheer #wing-r{animation-duration:.35s}
+@keyframes wingFlapL{0%,100%{transform:rotate(0deg) scaleX(1)}50%{transform:rotate(-24deg) scaleX(.85)}}
+@keyframes wingFlapR{0%,100%{transform:rotate(0deg) scaleX(1)}50%{transform:rotate(24deg) scaleX(.85)}}
+
+#wand-group{transform-origin:24px 98px;animation:wandIdle 2.8s ease-in-out infinite}
+#mascot-wrap.cast #wand-group,#mascot-wrap.cheer #wand-group{animation:wandWave .45s ease-in-out infinite}
+@keyframes wandIdle{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+@keyframes wandWave{0%,100%{transform:rotate(-28deg)}50%{transform:rotate(22deg)}}
+#wand-tip{animation:starTwinkle 1s ease-in-out infinite}
+@keyframes starTwinkle{0%,100%{opacity:.75;transform:scale(.9)}50%{opacity:1;transform:scale(1.25)}}
+
+/* BOTTOM CONTROLS */
+#bottom-bar{
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:4px 6px 2px;width:100%;max-width:460px;margin:0 auto;
+}
+#status-bubble{
+  padding:11px 22px;border-radius:50px;
+  background:rgba(255,255,255,.11);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1.5px solid rgba(255,255,255,.22);
+  font-size:clamp(.95rem,3.8vw,1.25rem);font-weight:900;text-align:center;
+  color:#fff;text-shadow:0 0 18px rgba(255,215,0,.55);
+  box-shadow:0 8px 26px rgba(0,0,0,.3);
+  transition:all .3s;max-width:94vw;
+}
+#loading-dots{display:none;gap:10px;align-items:center;justify-content:center;height:20px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold);animation:dotBounce 1.1s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.18s;background:var(--pink);box-shadow:0 0 12px var(--pink)}
+.dot:nth-child(3){animation-delay:.36s;background:var(--mint);box-shadow:0 0 12px var(--mint)}
+@keyframes dotBounce{0%,80%,100%{transform:translateY(0) scale(.9)}40%{transform:translateY(-13px) scale(1.2)}}
+
+#text-row{display:flex;gap:8px;justify-content:center;align-items:center;width:100%}
+#text-input{
+  flex:1;max-width:290px;min-height:48px;
+  padding:11px 18px;border-radius:30px;
+  border:1.5px solid rgba(255,255,255,.24);
+  background:rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  color:#fff;font-family:'Nunito',sans-serif;
+  font-size:1rem;font-weight:700;outline:none;
+  transition:border-color .2s,background .2s;
+}
+#text-input:focus{border-color:var(--gold);background:rgba(255,255,255,.16)}
+#text-input::placeholder{color:rgba(255,255,255,.55)}
+#btn-text-submit{
+  min-width:52px;min-height:48px;padding:10px 18px;border-radius:30px;border:none;
+  background:linear-gradient(135deg,var(--purple),var(--pink),var(--gold));
+  color:#fff;font-family:'Nunito',sans-serif;
+  font-size:1.25rem;font-weight:900;cursor:pointer;
+  box-shadow:0 5px 18px rgba(191,95,255,.45);transition:transform .15s;
+}
+#btn-text-submit:active{transform:scale(.88)}
+
+/* ═══════════════ MAGIC FLASH & POOF CLOUDS ═══════════════ */
+#magic-flash{
+  position:fixed;inset:0;z-index:42;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at center,rgba(255,255,255,.95) 0%,rgba(255,215,0,.65) 30%,rgba(191,95,255,.35) 60%,transparent 85%);
+}
+#magic-flash.boom{animation:flashBoom .9s ease-out forwards}
+@keyframes flashBoom{
+  0%{opacity:0;transform:scale(.3)}
+  20%{opacity:1;transform:scale(1.15)}
+  100%{opacity:0;transform:scale(1.8)}
+}
+
+.poof-cloud{
+  position:fixed;border-radius:50%;pointer-events:none;z-index:41;
+  background:radial-gradient(circle,rgba(255,250,235,.9) 0%,rgba(255,215,245,.55) 45%,rgba(191,95,255,0) 75%);
+  filter:blur(8px);
+  animation:poofExpand var(--dur,1.1s) cubic-bezier(.16,.84,.44,1) var(--dl,0s) forwards;
+}
+@keyframes poofExpand{
+  0%{opacity:.95;transform:translate(-50%,-50%) scale(.2)}
+  40%{opacity:.8;transform:translate(calc(-50% + var(--tx)*.6),calc(-50% + var(--ty)*.6)) scale(1.25)}
+  100%{opacity:0;transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(2.1)}
+}
+
+/* ═══════════════ RESULT OVERLAY (100% UNCROPPED) ═══════════════ */
+#result-card{
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;z-index:30;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(var(--safe-top) + 12px) 12px calc(var(--safe-bottom) + 14px);
+  background:rgba(9,3,26,0);
+  backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);
+  pointer-events:none;opacity:0;
+  transition:background .45s ease,backdrop-filter .45s ease,opacity .35s ease;
+  overflow:hidden;
+}
+#result-card.show{
+  pointer-events:auto;opacity:1;
+  background:rgba(9,3,26,.86);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+#result-card-inner{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;width:100%;height:100%;max-height:100%;
+  transform:scale(.55) translateY(40px) rotate(-4deg);
+  opacity:0;
+  transition:transform .72s cubic-bezier(.34,1.56,.64,1),opacity .45s ease;
+}
+#result-card.show #result-card-inner{
+  transform:scale(1) translateY(0) rotate(0deg);
+  opacity:1;
+}
+
+#heard{
+  flex:0 0 auto;
+  font-size:clamp(.95rem,3.6vw,1.2rem);font-weight:900;
+  color:var(--gold-soft);text-align:center;
+  text-shadow:0 0 18px rgba(255,215,0,.75);
+  padding:4px 16px;border-radius:30px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,215,0,.28);
+  max-width:92vw;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* Shrink-wrap paper stage so the image NEVER crops on any screen */
+#paper-stage{
+  flex:0 1 auto;min-height:0;
+  display:flex;align-items:center;justify-content:center;
+  max-width:100%;position:relative;
+}
+#paper{
+  position:relative;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:#fffef9;
+  border-radius:18px;
+  padding:10px 10px 22px;
+  max-width:94vw;
+  box-shadow:
+    0 0 0 4px var(--gold),
+    0 0 36px 8px rgba(255,215,0,.55),
+    0 24px 70px rgba(0,0,0,.75),
+    inset 0 0 40px rgba(255,215,0,.08);
+  overflow:hidden;
+  transition:transform .4s ease,box-shadow .4s ease;
+}
+#paper.printing{
+  animation:paperPortal 1.1s ease-in-out;
+  box-shadow:0 0 0 5px var(--mint),0 0 60px 20px rgba(0,229,204,.65),0 24px 70px rgba(0,0,0,.75);
+}
+@keyframes paperPortal{
+  0%{transform:scale(1)}
+  35%{transform:scale(1.04) translateY(-6px)}
+  70%{transform:scale(.97) translateY(2px)}
+  100%{transform:scale(1)}
+}
+#paper::before{
+  content:'';position:absolute;bottom:0;right:0;
+  width:32px;height:32px;z-index:4;pointer-events:none;
+  background:linear-gradient(225deg,var(--gold) 50%,rgba(255,255,255,0) 50%);
+  border-radius:0 0 18px 0;opacity:.65;
+}
+#paper::after{
+  content:attr(data-watermark);
+  position:absolute;bottom:3px;left:0;right:0;
+  text-align:center;font-size:.68rem;font-weight:900;
+  color:rgba(120,90,40,.55);letter-spacing:.18em;z-index:4;pointer-events:none;
+}
+
+/* THE KEY RULE: full uncropped containment in BOTH axes */
+#result-img{
+  display:block;
+  width:auto;height:auto;
+  max-width:calc(94vw - 24px);
+  max-height:calc(100dvh - 235px);
+  object-fit:contain;
+  border-radius:10px;
+  background:#fff;
+}
+
+/* FAIRY-DUST CURTAIN REVEAL OVER IMAGE */
+#reveal-veil{
+  position:absolute;inset:0;z-index:6;pointer-events:none;
+  background:linear-gradient(180deg,
+    rgba(255,215,0,0) 0%,
+    rgba(255,215,0,.85) 6%,
+    rgba(255,150,220,.96) 16%,
+    rgba(110,45,210,.98) 45%,
+    rgba(25,10,70,1) 100%);
+  transform:translateY(-100%);
+  opacity:0;
+}
+#reveal-veil.sweeping{
+  opacity:1;
+  animation:curtainReveal 1.15s cubic-bezier(.42,0,.22,1) forwards;
+}
+@keyframes curtainReveal{
+  0%{transform:translateY(0%);opacity:1}
+  85%{opacity:1}
+  100%{transform:translateY(108%);opacity:0}
+}
+
+/* MAGIC SHIMMER SWEEP */
+.shimmer-line{
+  position:absolute;inset:0;z-index:7;pointer-events:none;border-radius:10px;
+  background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.85) 48%,rgba(255,235,140,.7) 52%,transparent 75%);
+  transform:translateX(-120%);
+  animation:shimmerSweep .85s ease-out forwards;
+}
+@keyframes shimmerSweep{
+  0%{transform:translateX(-120%)}
+  100%{transform:translateX(120%)}
+}
+
+/* RESULT STATUS TOAST (visible inside overlay!) */
+#result-status{
+  flex:0 0 auto;min-height:24px;
+  font-size:clamp(.92rem,3.6vw,1.12rem);font-weight:900;
+  color:#fff;text-align:center;
+  text-shadow:0 0 14px rgba(0,229,204,.8);
+}
+
+/* RESULT ACTION BUTTONS */
+#result-actions{
+  flex:0 0 auto;
+  display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center;
+}
+.big-btn{
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+  min-width:136px;min-height:60px;padding:12px 24px;border-radius:32px;border:none;
+  font-family:'Nunito',sans-serif;font-size:clamp(1.05rem,4vw,1.25rem);font-weight:900;
+  color:#fff;cursor:pointer;
+  box-shadow:0 8px 24px rgba(0,0,0,.4),inset 0 2px 2px rgba(255,255,255,.35);
+  transition:transform .14s,box-shadow .2s;
+}
+.big-btn .e{font-size:1.35em;line-height:1}
+.big-btn:active{transform:scale(.9)}
+.big-btn:disabled,.copy-btn:disabled{opacity:.52;cursor:not-allowed;transform:none !important;filter:grayscale(.3)}
+
+#copy-row{
+  flex:0 0 auto;display:none;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;
+}
+.copy-btn{
+  width:68px;height:68px;border-radius:50%;
+  border:3px solid rgba(255,255,255,.55);
+  background:linear-gradient(135deg,rgba(46,204,113,.85),rgba(26,188,156,.9));
+  color:#fff;font-size:1.85rem;font-weight:900;
+  cursor:pointer;font-family:'Nunito',sans-serif;
+  box-shadow:0 6px 20px rgba(0,229,204,.4);
+  transition:transform .14s;
+}
+.copy-btn:active{transform:scale(.85)}
+.copy-cancel{
+  width:52px;height:52px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.14);color:#fff;font-size:1.3rem;font-weight:900;
+  cursor:pointer;font-family:'Nunito',sans-serif;
+}
+.copy-cancel:active{transform:scale(.85)}
+
+/* FLOATING EMOJI STARS & RIPPLE */
+.ripple{
+  position:fixed;border-radius:50%;border:3px solid rgba(255,215,0,.8);
+  pointer-events:none;z-index:48;animation:rippleOut .65s ease-out forwards;
+}
+@keyframes rippleOut{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(2.8)}}
+
+.wand-star{
+  position:fixed;pointer-events:none;z-index:56;
+  font-size:var(--fs,1.3rem);
+  filter:drop-shadow(0 0 8px rgba(255,215,0,.9));
+  animation:wandStar var(--dur,1.5s) ease-out var(--dl,0s) forwards;
+}
+@keyframes wandStar{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(0) rotate(0deg)}
+  20%{opacity:1;transform:translate(calc(-50% + var(--tx)*.35),calc(-50% + var(--ty)*.35)) scale(1.35) rotate(120deg)}
+  100%{opacity:0;transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(.1) rotate(360deg)}
+}
+
+.confetti-bit{
+  position:fixed;width:11px;height:11px;pointer-events:none;z-index:61;
+  animation:confettiFall var(--cd,1.8s) cubic-bezier(.2,.6,.35,1) var(--dl,0s) forwards;
+}
+@keyframes confettiFall{
+  0%{opacity:1;transform:translate(0,0) rotate(0deg) scale(1)}
+  85%{opacity:1}
+  100%{opacity:0;transform:translate(var(--tx),var(--ty)) rotate(var(--cr,540deg)) scale(.7)}
+}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+
+<!-- Enchanted Fairytale Horizon -->
+<div id="horizon" aria-hidden="true">
+  <svg viewBox="0 0 1200 220" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#22104a"/><stop offset="100%" stop-color="#09031c"/>
+      </linearGradient>
+      <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#170a36"/><stop offset="100%" stop-color="#070214"/>
+      </linearGradient>
+    </defs>
+    <!-- Far hills -->
+    <path d="M0,150 Q180,95 390,140 T820,125 T1200,145 L1200,220 L0,220 Z" fill="url(#hill1)" opacity=".85"/>
+    <!-- Fairytale Castle Silhouette -->
+    <g transform="translate(860,42)" fill="#1b0c3e">
+      <rect x="20" y="62" width="110" height="75"/>
+      <rect x="4" y="45" width="28" height="92"/>
+      <polygon points="18,12 0,48 36,48"/>
+      <rect x="60" y="25" width="32" height="112"/>
+      <polygon points="76,-8 55,28 97,28"/>
+      <rect x="118" y="48" width="26" height="89"/>
+      <polygon points="131,16 114,50 148,50"/>
+      <!-- Castle glowing windows -->
+      <rect class="castle-win" x="14" y="64" width="8" height="13" rx="4" fill="#FFD700"/>
+      <rect class="castle-win" x="71" y="46" width="10" height="16" rx="5" fill="#FFF3A1"/>
+      <rect class="castle-win" x="42" y="82" width="8" height="12" rx="4" fill="#FFD700"/>
+      <rect class="castle-win" x="100" y="82" width="8" height="12" rx="4" fill="#FF9CE3"/>
+      <rect class="castle-win" x="127" y="68" width="8" height="13" rx="4" fill="#FFD700"/>
+    </g>
+    <!-- Near enchanted hills -->
+    <path d="M0,175 Q260,125 560,170 T1200,158 L1200,220 L0,220 Z" fill="url(#hill2)"/>
+  </svg>
+</div>
+
+<canvas id="dust-canvas"></canvas>
+<div id="magic-flash"></div>
+
+<button id="sound-btn" title="Ljud på/av" aria-label="Ljud på/av">🔊</button>
+<button id="gallery-btn" type="button" title="Se tidigare målarbilder" aria-label="Öppna Ritboken">
+  <span>📖</span><span id="gallery-btn-label">Ritbok</span><span id="gallery-count">0</span>
+</button>
+<button id="lang-btn" type="button" title="Byt språk / Sprache wechseln" aria-label="Byt språk">
+  <svg id="lang-flag" viewBox="0 0 24 18" aria-hidden="true"></svg>
+  <span id="lang-code">SV</span>
+</button>
+<div id="mode-badge">Laddar…</div>
+<button id="dev-toggle" type="button" title="Växla mellan riktig AI-bild och fejkbild med prompt-popup">🖼️ Riktig bild</button>
+
+<div id="app">
+  <!-- TOP -->
+  <div id="top-bar"><div id="title">✨ Olivia &amp; Nils Målarlåda ✨</div></div>
+
+  <!-- MAIN STAGE -->
+  <div id="stage-wrap">
+    <div id="stage">
+      <div id="orb-aura"></div>
+
+      <!-- Dual Magic Spell Circles -->
+      <div id="spell-circle">
+        <svg viewBox="0 0 200 200" width="100%" height="100%">
+          <defs>
+            <linearGradient id="spellGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FFD700"/>
+              <stop offset="50%" stop-color="#FF6EB4"/>
+              <stop offset="100%" stop-color="#00E5CC"/>
+            </linearGradient>
+            <linearGradient id="spellGrad2" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#BF5FFF"/>
+              <stop offset="100%" stop-color="#FFD700"/>
+            </linearGradient>
+          </defs>
+          <g id="spell-outer">
+            <circle cx="100" cy="100" r="94" fill="none" stroke="url(#spellGrad)" stroke-width="2" stroke-dasharray="10 7" opacity=".85"/>
+            <circle cx="100" cy="6" r="3.5" fill="#FFD700"/>
+            <circle cx="194" cy="100" r="3.5" fill="#FF6EB4"/>
+            <circle cx="100" cy="194" r="3.5" fill="#00E5CC"/>
+            <circle cx="6" cy="100" r="3.5" fill="#BF5FFF"/>
+            <polygon points="100,14 114,32 100,26 86,32" fill="#FFD700" opacity=".75"/>
+            <polygon points="100,186 114,168 100,174 86,168" fill="#00E5CC" opacity=".75"/>
+          </g>
+          <g id="spell-inner">
+            <circle cx="100" cy="100" r="80" fill="none" stroke="url(#spellGrad2)" stroke-width="1.5" stroke-dasharray="4 9" opacity=".7"/>
+            <polygon points="100,24 166,138 34,138" fill="none" stroke="rgba(255,215,0,.35)" stroke-width="1.2"/>
+            <polygon points="100,176 166,62 34,62" fill="none" stroke="rgba(0,229,204,.35)" stroke-width="1.2"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- VAD Countdown & Max-Duration Ring -->
+      <div id="vad-ring-wrap">
+        <svg id="vad-svg" viewBox="0 0 200 200">
+          <circle id="vad-track" cx="100" cy="100" r="92" transform="rotate(-90 100 100)"/>
+          <circle id="vad-max-arc" cx="100" cy="100" r="98" transform="rotate(-90 100 100)"/>
+          <circle id="vad-arc" cx="100" cy="100" r="92" transform="rotate(-90 100 100)"/>
+        </svg>
+      </div>
+
+      <!-- The Magic Orb -->
+      <button id="orb" type="button" aria-label="Tryck och prata">
+        <div id="orb-icon">🌟</div>
+        <div id="visualizer"></div>
+      </button>
+
+      <!-- VAD Countdown Pill -->
+      <div id="vad-pill"></div>
+
+      <!-- Animated Fairy Unicorn Mascot -->
+      <div id="mascot-wrap" title="Klappa enhörningen!">
+        <svg id="mascot-svg" viewBox="0 0 130 150" width="100%" height="100%">
+          <defs>
+            <linearGradient id="hornGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FFF3A1"/>
+              <stop offset="50%" stop-color="#FFD700"/>
+              <stop offset="100%" stop-color="#FF8C00"/>
+            </linearGradient>
+            <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FFF0FA" stop-opacity=".95"/>
+              <stop offset="50%" stop-color="#C8F7FF" stop-opacity=".8"/>
+              <stop offset="100%" stop-color="#E5B8FF" stop-opacity=".75"/>
+            </linearGradient>
+            <radialGradient id="wandGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff"/>
+              <stop offset="50%" stop-color="#FFD700"/>
+              <stop offset="100%" stop-color="#FFD700" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Fairy Wings -->
+          <g id="wing-l">
+            <path d="M44,86 C16,66 6,86 20,104 C8,108 16,124 44,106 Z" fill="url(#wingGrad)" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>
+          </g>
+          <g id="wing-r">
+            <path d="M84,86 C112,66 122,86 108,104 C120,108 112,124 84,106 Z" fill="url(#wingGrad)" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>
+          </g>
+
+          <!-- Tail -->
+          <path d="M88,120 Q114,126 108,110 Q120,118 112,102" stroke="#FF6EB4" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <path d="M88,120 Q112,123 110,106" stroke="#00E5CC" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+
+          <!-- Body -->
+          <ellipse cx="64" cy="105" rx="30" ry="28" fill="#fff"/>
+          <ellipse cx="64" cy="112" rx="17" ry="15" fill="#FFD6E8" opacity=".78"/>
+
+          <!-- Magic Wand -->
+          <g id="wand-group">
+            <line x1="28" y1="104" x2="12" y2="56" stroke="#FFD700" stroke-width="3.5" stroke-linecap="round"/>
+            <g id="wand-tip" style="transform-origin:12px 54px">
+              <circle cx="12" cy="54" r="11" fill="url(#wandGlow)" opacity=".75"/>
+              <polygon points="12,42 15,50 23,50 16.5,55 19,63 12,58 5,63 7.5,55 1,50 9,50" fill="#FFF3A1" stroke="#FFD700" stroke-width="1"/>
+            </g>
+          </g>
+
+          <!-- Head -->
+          <circle cx="64" cy="60" r="30" fill="#fff"/>
+          <!-- Ears -->
+          <ellipse cx="40" cy="36" rx="9" ry="13" fill="#fff" transform="rotate(-12 40 36)"/>
+          <ellipse cx="40" cy="38" rx="5" ry="8" fill="#FFB6D9" transform="rotate(-12 40 38)"/>
+          <ellipse cx="88" cy="36" rx="9" ry="13" fill="#fff" transform="rotate(12 88 36)"/>
+          <ellipse cx="88" cy="38" rx="5" ry="8" fill="#FFB6D9" transform="rotate(12 88 38)"/>
+
+          <!-- Golden Horn -->
+          <polygon points="64,7 57,33 71,33" fill="url(#hornGrad)"/>
+          <line x1="61" y1="18" x2="67" y2="18" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>
+          <line x1="59" y1="25" x2="69" y2="25" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>
+          <circle cx="64" cy="7" r="3.5" fill="#FFF3A1" opacity=".9"/>
+
+          <!-- Rainbow Mane -->
+          <path d="M38,44 Q24,57 28,74 Q20,68 25,84" stroke="#FF6EB4" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+          <path d="M40,44 Q28,55 32,71 Q26,66 30,80" stroke="#BF5FFF" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M88,48 Q100,60 95,76 Q103,69 98,84" stroke="#00E5CC" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+
+          <!-- Eyes (ellipses so blinking works!) -->
+          <g id="eyes-normal">
+            <ellipse id="eye-l" cx="53" cy="57" rx="7.5" ry="8" fill="#231638"/>
+            <ellipse id="eye-r" cx="75" cy="57" rx="7.5" ry="8" fill="#231638"/>
+            <circle id="pupil-l" cx="55" cy="54.5" r="2.8" fill="#fff"/>
+            <circle id="pupil-r" cx="77" cy="54.5" r="2.8" fill="#fff"/>
+            <circle cx="51" cy="60" r="1.4" fill="#fff" opacity=".7"/>
+            <circle cx="73" cy="60" r="1.4" fill="#fff" opacity=".7"/>
+          </g>
+          <!-- Starry Cheer Eyes -->
+          <g id="eyes-star" style="display:none">
+            <text x="53" y="63" text-anchor="middle" font-size="17" fill="#FFD700">★</text>
+            <text x="75" y="63" text-anchor="middle" font-size="17" fill="#FFD700">★</text>
+          </g>
+
+          <!-- Rosy Cheeks -->
+          <ellipse cx="42" cy="67" rx="5.5" ry="3.2" fill="#FF8EC7" opacity=".55"/>
+          <ellipse cx="86" cy="67" rx="5.5" ry="3.2" fill="#FF8EC7" opacity=".55"/>
+
+          <!-- Snout & Mouth -->
+          <ellipse cx="64" cy="70" rx="10" ry="6" fill="#FFD1E3" opacity=".75"/>
+          <circle cx="60" cy="69.5" r="2" fill="#ff78a8"/>
+          <circle cx="68" cy="69.5" r="2" fill="#ff78a8"/>
+          <path id="mascot-mouth" d="M56,76 Q64,82 72,76" stroke="#ff6b9e" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+
+          <!-- Hooves -->
+          <rect x="42" y="126" width="14" height="18" rx="7" fill="#fff"/>
+          <rect x="72" y="126" width="14" height="18" rx="7" fill="#fff"/>
+          <rect x="42" y="137" width="14" height="8" rx="4" fill="#FFB6D9"/>
+          <rect x="72" y="137" width="14" height="8" rx="4" fill="#FFB6D9"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div id="bottom-bar">
+    <div id="status-bubble">Tryck på kulan och berätta! 🌟</div>
+    <div id="loading-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div id="text-row">
+      <form id="text-form" autocomplete="off" style="display:contents">
+        <input id="text-input" type="text" placeholder="✏️ Eller skriv vad du vill rita…" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button id="btn-text-submit" type="submit" aria-label="Skapa bild">🪄</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ERROR POPUP MODAL -->
+<div id="error-modal" class="popup-backdrop" role="alertdialog" aria-modal="true">
+  <div class="popup-card is-error">
+    <div class="popup-head">
+      <div class="popup-title" id="err-title">⚠️ Något gick fel</div>
+      <div class="popup-code" id="err-code" style="display:none"></div>
+    </div>
+    <div class="popup-main-err" id="err-message"></div>
+    <div class="popup-meta" id="err-meta" style="display:none"></div>
+    <div id="err-prompt-wrap" style="display:none;flex-direction:column;gap:6px">
+      <div class="popup-label">✍️ Genererad prompt (lyckades!)</div>
+      <div class="popup-box" id="err-prompt"></div>
+    </div>
+    <div class="popup-actions">
+      <button class="popup-btn gold" id="err-switch-fake" type="button">🧪 Byt till Fejkbild</button>
+      <button class="popup-btn secondary" id="err-close" type="button">Stäng</button>
+    </div>
+  </div>
+</div>
+
+<!-- DEV FAKE-MODE PROMPT POPUP -->
+<div id="prompt-modal" class="popup-backdrop" role="dialog" aria-modal="true">
+  <div class="popup-card">
+    <div class="popup-head">
+      <div class="popup-title" id="pm-title">🧪 Fejkbild-läge — Genererad prompt</div>
+    </div>
+    <div id="pm-heard-wrap" style="display:flex;flex-direction:column;gap:4px">
+      <div class="popup-label" id="pm-heard-lbl">🗣️ Hörde</div>
+      <div class="popup-box" id="pm-heard"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div class="popup-label" id="pm-prompt-lbl">✍️ Optimerad bildprompt (skulle skickats till bildmodellen)</div>
+      <div class="popup-box" id="pm-prompt"></div>
+    </div>
+    <div class="popup-actions">
+      <button class="popup-btn secondary" id="pm-copy" type="button">📋 Kopiera prompt</button>
+      <button class="popup-btn primary" id="pm-show-img" type="button">👀 Visa fejkbild</button>
+    </div>
+  </div>
+</div>
+
+<!-- SAVED DRAWINGS GALLERY ("RITBOKEN") -->
+<div id="gallery-modal" aria-hidden="true">
+  <div id="gallery-header">
+    <div id="gallery-title">📖 Olivia &amp; Nils Ritbok ✨</div>
+    <button id="gallery-close" type="button">✕ Stäng</button>
+  </div>
+  <div id="gallery-scroll">
+    <div id="gallery-grid"></div>
+    <div id="gallery-empty">
+      <div class="big-emoji">🎨✨</div>
+      <div id="gallery-empty-txt">Inga sparade bilder än!<br>Tryck på kulan och trolla fram er första målarbild!</div>
+    </div>
+  </div>
+</div>
+
+<!-- FULL-PAGE UNCROPPED RESULT OVERLAY -->
+<div id="result-card">
+  <div id="result-card-inner">
+    <div id="heard"></div>
+    <div id="paper-stage">
+      <div id="paper" data-watermark="✦ Olivia & Nils Målarlåda ✦">
+        <img id="result-img" src="" alt="Målarbild">
+        <div id="reveal-veil"></div>
+      </div>
+    </div>
+    <div id="result-status"></div>
+    <div id="result-actions">
+      <button class="big-btn" id="btn-print" type="button" style="background:linear-gradient(135deg,#2ecc71,#00c9a7)">
+        <span class="e">🖨️</span><span>Skriv ut!</span>
+      </button>
+      <button class="big-btn" id="btn-redo" type="button" style="background:linear-gradient(135deg,var(--pink),var(--purple))">
+        <span class="e">✨</span><span>Ny bild!</span>
+      </button>
+    </div>
+    <div id="copy-row">
+      <button class="copy-btn" type="button" onclick="sendPrint(1)">1</button>
+      <button class="copy-btn" type="button" onclick="sendPrint(2)">2</button>
+      <button class="copy-btn" type="button" onclick="sendPrint(3)">3</button>
+      <button class="copy-cancel" type="button" onclick="cancelCopyChoice()" aria-label="Avbryt">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════ ENCHANTED NIGHT SKY CANVAS ═══════════════ */
+(()=>{
+  const cv=document.getElementById('bg-canvas'),cx=cv.getContext('2d');
+  let W,H,stars=[],meteors=[],fireflies=[];
+  const starCols=['255,255,255','255,240,180','255,195,235','185,245,255'];
+  const moonOff=document.createElement('canvas');
+  const moonCtx=moonOff.getContext('2d');
+  let moonMR=24, moonOffSize=96;
+
+  function renderMoonSprite(mr){
+    moonMR=mr;
+    moonOffSize=Math.ceil(mr*4);
+    moonOff.width=moonOffSize; moonOff.height=moonOffSize;
+    const c=moonOffSize/2;
+    moonCtx.clearRect(0,0,moonOffSize,moonOffSize);
+    // Full bright moon disc
+    const mg=moonCtx.createRadialGradient(c-mr*.3,c-mr*.2,mr*.1,c,c,mr);
+    mg.addColorStop(0,'#FFFDF0');
+    mg.addColorStop(.7,'#FFF3B8');
+    mg.addColorStop(1,'#FFE07A');
+    moonCtx.fillStyle=mg;
+    moonCtx.beginPath(); moonCtx.arc(c,c,mr,0,Math.PI*2); moonCtx.fill();
+    // Exact circular cutout with true transparency (no dark blob mismatch!)
+    moonCtx.globalCompositeOperation='destination-out';
+    moonCtx.beginPath(); moonCtx.arc(c+mr*.38,c-mr*.14,mr*.9,0,Math.PI*2); moonCtx.fill();
+    moonCtx.globalCompositeOperation='source-over';
+  }
+
+  function setup(){
+    W=cv.width=innerWidth; H=cv.height=innerHeight;
+    renderMoonSprite(Math.max(16,Math.min(26,W*.042)));
+    stars=[];
+    for(let i=0;i<185;i++){
+      stars.push({
+        x:Math.random()*W, y:Math.random()*H*.88,
+        r:.4+Math.random()*2,
+        phase:Math.random()*Math.PI*2,
+        speed:.02+Math.random()*.06,
+        col:starCols[Math.floor(Math.random()*starCols.length)],
+        glint:Math.random()>.86
+      });
+    }
+    fireflies=[];
+    for(let i=0;i<24;i++){
+      fireflies.push({
+        x:Math.random()*W, y:H*.4+Math.random()*H*.6,
+        vy:-.18-Math.random()*.35,
+        phase:Math.random()*Math.PI*2,
+        r:1.5+Math.random()*2.5,
+        col:Math.random()>.45?'#FFD700':'#00E5CC'
+      });
+    }
+  }
+  setup(); addEventListener('resize',setup);
+
+  function spawnMeteor(){
+    meteors.push({
+      x:W*(.2+Math.random()*.8), y:H*(Math.random()*.35),
+      vx:-4.5-Math.random()*4.5, vy:2.2+Math.random()*2.6,
+      alpha:1
+    });
+    setTimeout(spawnMeteor, 2600 + Math.random()*4200);
+  }
+  setTimeout(spawnMeteor, 1600);
+
+  let t=0, aT=0;
+  (function loop(){
+    t++; aT+=.0035;
+    // Deep twilight sky
+    const sky=cx.createRadialGradient(W*.25,H*.15,0,W*.5,H*.55,Math.max(W,H));
+    sky.addColorStop(0,'#321268');
+    sky.addColorStop(.4,'#140436');
+    sky.addColorStop(1,'#071430');
+    cx.fillStyle=sky; cx.fillRect(0,0,W,H);
+
+    // Aurora ribbons
+    [[110,30,220,.11],[0,195,180,.07],[225,50,155,.07]].forEach(([r,g,b,a],i)=>{
+      const gy=H*(.14+i*.16)+Math.sin(aT+i*1.7)*H*.07;
+      const gr=cx.createLinearGradient(0,gy-140,0,gy+140);
+      gr.addColorStop(0,`rgba(${r},${g},${b},0)`);
+      gr.addColorStop(.5,`rgba(${r},${g},${b},${a})`);
+      gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
+      cx.save();
+      cx.translate(Math.sin(aT*.8+i)*W*.12,0);
+      cx.fillStyle=gr; cx.fillRect(-W*.15,gy-140,W*1.3,280);
+      cx.restore();
+    });
+
+    // Dreamy Crescent Moon (top-left) — exact circular crescent + aligned subtle earthshine
+    const mx=Math.max(46,W*.12), my=Math.max(76,H*.13), mr=moonMR;
+    const moonGlow=cx.createRadialGradient(mx,my,mr*.2,mx,my,mr*3.2);
+    moonGlow.addColorStop(0,'rgba(255,244,180,.30)');
+    moonGlow.addColorStop(1,'rgba(255,244,180,0)');
+    cx.fillStyle=moonGlow; cx.beginPath(); cx.arc(mx,my,mr*3.2,0,Math.PI*2); cx.fill();
+    // Faint earthshine disc matching the exact same outer circle
+    cx.fillStyle='rgba(255,246,205,.07)';
+    cx.beginPath(); cx.arc(mx,my,mr,0,Math.PI*2); cx.fill();
+    // Crisp transparent-cutout crescent sprite with soft glow
+    cx.save();
+    cx.shadowColor='rgba(255,240,160,.75)';
+    cx.shadowBlur=14;
+    cx.drawImage(moonOff, mx-moonOffSize/2, my-moonOffSize/2);
+    cx.restore();
+
+    // Twinkling stars
+    stars.forEach(s=>{
+      const a=.2+.8*(.5+.5*Math.sin(s.phase+t*s.speed));
+      cx.fillStyle=`rgba(${s.col},${a})`;
+      cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2); cx.fill();
+      if(s.glint && a>.82){
+        cx.strokeStyle=`rgba(${s.col},${a*.75})`;
+        cx.lineWidth=.8;
+        const len=s.r*3.8;
+        cx.beginPath();
+        cx.moveTo(s.x-len,s.y); cx.lineTo(s.x+len,s.y);
+        cx.moveTo(s.x,s.y-len); cx.lineTo(s.x,s.y+len);
+        cx.stroke();
+      }
+    });
+
+    // Shooting stars
+    meteors=meteors.filter(m=>m.alpha>0);
+    meteors.forEach(m=>{
+      const grad=cx.createLinearGradient(m.x,m.y,m.x-m.vx*22,m.y-m.vy*22);
+      grad.addColorStop(0,`rgba(255,248,200,${m.alpha})`);
+      grad.addColorStop(1,'rgba(255,215,0,0)');
+      cx.strokeStyle=grad; cx.lineWidth=2.2;
+      cx.beginPath(); cx.moveTo(m.x,m.y); cx.lineTo(m.x-m.vx*22,m.y-m.vy*22); cx.stroke();
+      cx.fillStyle=`rgba(255,255,255,${m.alpha})`;
+      cx.beginPath(); cx.arc(m.x,m.y,2,0,Math.PI*2); cx.fill();
+      m.x+=m.vx; m.y+=m.vy; m.alpha-=.016;
+    });
+
+    // Floating fairy fireflies
+    fireflies.forEach(f=>{
+      f.y+=f.vy;
+      f.phase+=.04;
+      const fx=f.x+Math.sin(f.phase)*18;
+      const a=.25+.65*(.5+.5*Math.sin(f.phase*1.7));
+      cx.save();
+      cx.globalAlpha=a;
+      cx.shadowColor=f.col; cx.shadowBlur=12;
+      cx.fillStyle=f.col;
+      cx.beginPath(); cx.arc(fx,f.y,f.r,0,Math.PI*2); cx.fill();
+      cx.restore();
+      if(f.y<-20){f.y=H+10;f.x=Math.random()*W;}
+    });
+
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ═══════════════ FAIRY DUST & VORTEX PARTICLE ENGINE ═══════════════ */
+const dustCV=document.getElementById('dust-canvas');
+const dustCX=dustCV.getContext('2d');
+let dustW,dustH,dustPts=[];
+const MAGIC_COLORS=['#FFD700','#FFF3A1','#FF6EB4','#BF5FFF','#00E5CC','#FFFFFF'];
+
+function resizeDust(){dustW=dustCV.width=innerWidth;dustH=dustCV.height=innerHeight;}
+resizeDust(); addEventListener('resize',resizeDust);
+
+let dustMode='idle'; // 'idle' | 'listening' | 'generating'
+let dustEnergy=0;    // 0..1 audio reactivity
+
+function getOrbCenter(){
+  const r=document.getElementById('orb').getBoundingClientRect();
+  return {x:r.left+r.width/2, y:r.top+r.height/2, r:r.width/2};
+}
+
+function drawFourPointStar(ctx,x,y,size){
+  ctx.beginPath();
+  ctx.moveTo(x,y-size);
+  ctx.quadraticCurveTo(x,y,x+size,y);
+  ctx.quadraticCurveTo(x,y,x,y+size);
+  ctx.quadraticCurveTo(x,y,x-size,y);
+  ctx.quadraticCurveTo(x,y,x,y-size);
+  ctx.fill();
+}
+
+function spawnDustBurst(x,y,count=55,speed=6.5,upBias=-1.5){
+  for(let i=0;i<count;i++){
+    const ang=Math.random()*Math.PI*2;
+    const spd=(.35+Math.random()*speed);
+    dustPts.push({
+      x,y,
+      vx:Math.cos(ang)*spd,
+      vy:Math.sin(ang)*spd + upBias,
+      gravity:.04+Math.random()*.04,
+      drag:.975,
+      life:1,
+      decay:.012+Math.random()*.016,
+      size:2.2+Math.random()*4.8,
+      star:Math.random()>.45,
+      color:MAGIC_COLORS[Math.floor(Math.random()*MAGIC_COLORS.length)]
+    });
+  }
+}
+
+function spawnTrailDust(x,y,count=3){
+  for(let i=0;i<count;i++){
+    dustPts.push({
+      x:x+(Math.random()-.5)*12,
+      y:y+(Math.random()-.5)*12,
+      vx:(Math.random()-.5)*1.4,
+      vy:-.6-Math.random()*1.4,
+      gravity:.025,drag:.98,
+      life:1,decay:.028+Math.random()*.02,
+      size:2+Math.random()*3.5,
+      star:Math.random()>.55,
+      color:MAGIC_COLORS[Math.floor(Math.random()*MAGIC_COLORS.length)]
+    });
+  }
+}
+
+// Continuous emitter for listening & generating vortex
+setInterval(()=>{
+  if(dustMode==='idle')return;
+  const c=getOrbCenter();
+  if(dustMode==='listening'){
+    const count=2 + Math.round(dustEnergy*5);
+    for(let i=0;i<count;i++){
+      const ang=Math.random()*Math.PI*2;
+      const rad=c.r*(.95+Math.random()*.35);
+      dustPts.push({
+        x:c.x+Math.cos(ang)*rad,
+        y:c.y+Math.sin(ang)*rad,
+        vx:Math.cos(ang)*(.8+dustEnergy*2.5),
+        vy:Math.sin(ang)*(.8+dustEnergy*2.5)-.6,
+        gravity:.01,drag:.97,
+        life:1,decay:.022+Math.random()*.015,
+        size:2+Math.random()*3.5,
+        star:Math.random()>.6,
+        color:MAGIC_COLORS[Math.floor(Math.random()*MAGIC_COLORS.length)]
+      });
+    }
+  }else if(dustMode==='generating'){
+    // Swirling vortex spiraling inward toward orb
+    for(let i=0;i<5;i++){
+      const ang=Math.random()*Math.PI*2;
+      const rad=c.r*(1.35+Math.random()*.9);
+      dustPts.push({
+        vortex:true,
+        cx:c.x, cy:c.y,
+        ang, rad,
+        angVel:.06+Math.random()*.05,
+        radVel:-1.8-Math.random()*1.5,
+        x:c.x+Math.cos(ang)*rad,
+        y:c.y+Math.sin(ang)*rad,
+        life:1,decay:.016+Math.random()*.01,
+        size:2.5+Math.random()*4.2,
+        star:Math.random()>.4,
+        color:MAGIC_COLORS[Math.floor(Math.random()*MAGIC_COLORS.length)]
+      });
+    }
+  }
+},55);
+
+(function dustLoop(){
+  dustCX.clearRect(0,0,dustW,dustH);
+  for(let i=dustPts.length-1;i>=0;i--){
+    const p=dustPts[i];
+    if(p.vortex){
+      p.ang+=p.angVel;
+      p.rad=Math.max(8,p.rad+p.radVel);
+      p.x=p.cx+Math.cos(p.ang)*p.rad;
+      p.y=p.cy+Math.sin(p.ang)*p.rad;
+      if(p.rad<=12) p.life-=0.12;
+    }else{
+      p.vx*=p.drag; p.vy*=p.drag;
+      p.vy+=p.gravity;
+      p.x+=p.vx; p.y+=p.vy;
+    }
+    p.life-=p.decay;
+    if(p.life<=0){dustPts.splice(i,1);continue;}
+    dustCX.save();
+    dustCX.globalAlpha=Math.max(0,p.life);
+    dustCX.fillStyle=p.color;
+    dustCX.shadowColor=p.color;
+    dustCX.shadowBlur=10;
+    if(p.star){
+      drawFourPointStar(dustCX,p.x,p.y,p.size*1.65*p.life);
+    }else{
+      dustCX.beginPath(); dustCX.arc(p.x,p.y,p.size*p.life,0,Math.PI*2); dustCX.fill();
+    }
+    dustCX.restore();
+  }
+  requestAnimationFrame(dustLoop);
+})();
+
+/* ═══════════════ SOUND & FAIRYTALE AUDIO ENGINE ═══════════════ */
+let _actx=null, soundEnabled=true;
+const soundBtn=document.getElementById('sound-btn');
+soundBtn.addEventListener('click',()=>{
+  soundEnabled=!soundEnabled;
+  soundBtn.textContent=soundEnabled?'🔊':'🔇';
+  if(!soundEnabled && window.speechSynthesis) speechSynthesis.cancel();
+  if(soundEnabled) soundTap();
+});
+
+function getAudioCtx(){
+  if(!_actx) _actx=new (window.AudioContext||window.webkitAudioContext)();
+  if(_actx.state==='suspended') _actx.resume();
+  return _actx;
+}
+function playTone(freq,type,dur,vol,delay=0,slideTo=null){
+  if(!soundEnabled)return;
+  const ac=getAudioCtx(), now=ac.currentTime+delay;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.connect(g); g.connect(ac.destination);
+  o.type=type;
+  o.frequency.setValueAtTime(freq,now);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,now+dur);
+  g.gain.setValueAtTime(0.0001,now);
+  g.gain.linearRampToValueAtTime(vol,now+.018);
+  g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+  o.start(now); o.stop(now+dur+.02);
+}
+function soundTap(){playTone(660,'sine',.14,.14);playTone(990,'sine',.14,.1,.06);}
+function soundListen(){[440,554.37,659.25,880].forEach((f,i)=>playTone(f,'sine',.24,.12,i*.06));}
+function soundVADTick(){playTone(1046.5,'sine',.09,.07);}
+function soundVADStop(){playTone(659,'sine',.18,.14,0);playTone(988,'sine',.22,.14,.07);}
+function soundSparkleChime(){[1175,1397,1568,2093].forEach((f,i)=>playTone(f,'sine',.18,.07,i*.045));}
+function soundPoof(){
+  // Fairytale whoosh + sparkling harp arpeggio
+  playTone(220,'triangle',.35,.15,0,720);
+  const harp=[523.25,659.25,783.99,987.77,1046.5,1318.5,1567.98,2093];
+  harp.forEach((f,i)=>playTone(f,'sine',.55,.13,0.08+i*.055));
+  setTimeout(()=>{
+    [1046.5,1318.5,1567.98,2093].forEach((f,i)=>playTone(f,'triangle',.35,.09,i*.05));
+  },520);
+}
+function soundPrint(){[784,988,1175,1568,2093].forEach((f,i)=>playTone(f,'triangle',.28,.14,i*.065));}
+function soundError(){playTone(320,'triangle',.25,.14);playTone(230,'triangle',.3,.12,.14);}
+
+const I18N = {
+  sv: {
+    pageTitle: 'Olivia & Nils Målarlåda ✨',
+    headerTitle: '✨ Olivia & Nils Målarlåda ✨',
+    watermark: '✦ Olivia & Nils Målarlåda ✦',
+    galleryBtn: 'Ritbok',
+    galleryTitle: '📖 Olivia & Nils Ritbok ✨',
+    galleryClose: '✕ Stäng',
+    galleryEmpty: 'Inga sparade bilder än!<br>Tryck på kulan och trolla fram er första målarbild!',
+    savedFallback: 'Sparad målarbild ✨',
+    newFallback: 'Din magiska bild ✨',
+    deleteConfirm: 'Ta bort?',
+    deleteTitle: 'Ta bort bild',
+    today: 'Idag',
+    yesterday: 'Igår',
+    dateLocale: 'sv-SE',
+    idleBubble: 'Tryck på kulan och berätta! 🌟',
+    askBubble: 'Hej! Berätta vad ni vill måla! ✨',
+    listeningBubble: 'Jag lyssnar… berätta vad vi ska rita! 👂',
+    speechMore: 'Jaa, berätta mer! ✨',
+    countdown: s => `Klar om ${s}… ✨`,
+    timeLeft: s => `Tid kvar: ${s}s ⏳`,
+    inputPlaceholder: '✏️ Eller skriv vad du vill rita…',
+    spells: [
+      'Blandar stjärndamm… ✨',
+      'Viskar till enhörningen… 🦄',
+      'Målar med månljus… 🌙',
+      'Pudrar lite magi… 🪄',
+      'Trollar fram linjerna… 🎨'
+    ],
+    btnPrint: 'Skriv ut!',
+    btnPrinted: 'Utskriven!',
+    btnNew: 'Ny bild!',
+    btnBack: 'Tillbaka',
+    askCopies: 'Hur många bilder vill du skriva ut? 🖨️',
+    printChecking: '✨ Kollar skrivaren & skickar…',
+    printWaiting: '⏳ Skrivaren gör sig redo… väntar lite…',
+    printSent: n => `🎉 ${n} bild${n>1?'er':''} på väg ut!`,
+    printFailed: 'Skrivaren svarade inte 🛠️',
+    printReasons: {
+      'media-empty': 'Pappret är slut i skrivaren! Fyll på papper först 📄',
+      'door-open': 'Skrivarens lucka är öppen! Stäng den först 🛠️',
+      'media-jam': 'Papperstrassel i skrivaren! Kolla pappret först 📄',
+      'toner-empty': 'Tonern verkar vara slut i skrivaren! 🖤',
+      'busy': 'Skrivaren skriver redan ut en bild! Vänta lite 🖨️',
+      'stopped': 'Skrivaren är pausad eller inte redo just nu 🛠️',
+      'offline': 'Skrivaren svarar inte — kolla att den är påslagen! 🔌'
+    },
+    devFake: '🧪 Fejkbild',
+    devReal: '🖼️ Riktig bild',
+    devSwitchedFake: '🧪 Dev-läge: Fejkbild + prompt-popup aktiv!',
+    devSwitchedReal: '🖼️ Prod-läge: Riktig AI-bildgenerering aktiv! ✨',
+    errTitleDefault: '⚠️ Något gick fel',
+    errStages: { image:'Bildgenerering misslyckades', prompt:'Prompt-optimering misslyckades', stt:'Röstigenkänning misslyckades' },
+    errPromptLabel: '✍️ Genererad prompt (lyckades!)',
+    errSwitchFake: '🧪 Byt till Fejkbild',
+    errClose: 'Stäng',
+    errBubble: 'Oj, det blev ett fel! Kolla meddelandet ⚠️',
+    errNetBubble: 'Kunde inte nå servern ☁️',
+    errNetMsg: 'Nätverksfel mot servern',
+    errModelPrefix: 'Modell',
+    pmTitle: '🧪 Fejkbild-läge — Genererad prompt',
+    pmHeard: '🗣️ Hörde',
+    pmPrompt: '✍️ Optimerad bildprompt (skulle skickats till bildmodellen)',
+    pmCopy: '📋 Kopiera prompt',
+    pmCopied: '✅ Kopierad!',
+    pmCopyManual: 'Markera & kopiera',
+    pmShowImg: '👀 Visa fejkbild',
+    micHttps: 'iPhone/nätverk kräver HTTPS för mikrofon 🔒 — skriv nedan ✏️',
+    micUnsupported: 'Mikrofon stöds inte i denna webbläsare — skriv nedan ✏️',
+    micDenied: 'Tillåt mikrofonen i webbläsaren och försök igen! 🎤',
+    micNotFound: 'Hittar ingen mikrofon — skriv nedan ✏️',
+    micFailed: name => `Kunde inte starta mikrofonen (${name || 'okänt fel'}) 🎤`,
+    micTooShort: 'Jag hörde inget riktigt — prova igen! 🎤',
+    micNoAudio: 'Ingen ljudfil spelades in — prova igen! 🎤',
+    genericErr: 'Hoppsan, försök igen! 😅'
+  },
+  de: {
+    pageTitle: 'Olivia & Nils Malkiste ✨',
+    headerTitle: '✨ Olivia & Nils Malkiste ✨',
+    watermark: '✦ Olivia & Nils Malkiste ✦',
+    galleryBtn: 'Malbuch',
+    galleryTitle: '📖 Olivia & Nils Malbuch ✨',
+    galleryClose: '✕ Schließen',
+    galleryEmpty: 'Noch keine Bilder gespeichert!<br>Drück auf die Kugel und zaubere dein erstes Ausmalbild!',
+    savedFallback: 'Gespeichertes Bild ✨',
+    newFallback: 'Dein Zauberbild ✨',
+    deleteConfirm: 'Löschen?',
+    deleteTitle: 'Bild löschen',
+    today: 'Heute',
+    yesterday: 'Gestern',
+    dateLocale: 'de-DE',
+    idleBubble: 'Drück auf die Kugel und erzähl! 🌟',
+    askBubble: 'Hallo! Erzähl mir, was wir malen sollen! ✨',
+    listeningBubble: 'Ich höre zu… sag mir, was wir malen! 👂',
+    speechMore: 'Jaa, erzähl weiter! ✨',
+    countdown: s => `Fertig in ${s}… ✨`,
+    timeLeft: s => `Noch ${s}s ⏳`,
+    inputPlaceholder: '✏️ Oder schreib, was wir malen…',
+    spells: [
+      'Mische Sternenstaub… ✨',
+      'Flüstere dem Einhorn zu… 🦄',
+      'Male mit Mondlicht… 🌙',
+      'Pudere etwas Zauber… 🪄',
+      'Zaubere die Linien… 🎨'
+    ],
+    btnPrint: 'Drucken!',
+    btnPrinted: 'Gedruckt!',
+    btnNew: 'Neues Bild!',
+    btnBack: 'Zurück',
+    askCopies: 'Wie viele Bilder möchtest du drucken? 🖨️',
+    printChecking: '✨ Prüfe Drucker & sende…',
+    printWaiting: '⏳ Drucker macht sich bereit… kleinen Moment…',
+    printSent: n => `🎉 ${n} Bild${n>1?'er':''} wird gedruckt!`,
+    printFailed: 'Der Drucker hat nicht geantwortet 🛠️',
+    printReasons: {
+      'media-empty': 'Kein Papier im Drucker! Bitte Papier einlegen 📄',
+      'door-open': 'Druckerklappe ist offen! Bitte schließen 🛠️',
+      'media-jam': 'Papierstau im Drucker! Bitte prüfen 📄',
+      'toner-empty': 'Der Toner scheint leer zu sein! 🖤',
+      'busy': 'Der Drucker druckt schon! Kurz warten 🖨️',
+      'stopped': 'Der Drucker ist pausiert oder nicht bereit 🛠️',
+      'offline': 'Drucker antwortet nicht — ist er eingeschaltet? 🔌'
+    },
+    devFake: '🧪 Testbild',
+    devReal: '🖼️ Echtes Bild',
+    devSwitchedFake: '🧪 Dev-Modus: Testbild + Prompt-Popup aktiv!',
+    devSwitchedReal: '🖼️ Prod-Modus: Echte KI-Bilderzeugung aktiv! ✨',
+    errTitleDefault: '⚠️ Etwas ist schiefgelaufen',
+    errStages: { image:'Bilderzeugung fehlgeschlagen', prompt:'Prompt-Optimierung fehlgeschlagen', stt:'Spracherkennung fehlgeschlagen' },
+    errPromptLabel: '✍️ Erzeugter Prompt (hat geklappt!)',
+    errSwitchFake: '🧪 Zu Testbild wechseln',
+    errClose: 'Schließen',
+    errBubble: 'Ups, ein Fehler! Schau in die Meldung ⚠️',
+    errNetBubble: 'Server nicht erreichbar ☁️',
+    errNetMsg: 'Netzwerkfehler zum Server',
+    errModelPrefix: 'Modell',
+    pmTitle: '🧪 Testbild-Modus — Erzeugter Prompt',
+    pmHeard: '🗣️ Gehört',
+    pmPrompt: '✍️ Optimierter Bild-Prompt (ginge an das Bildmodell)',
+    pmCopy: '📋 Prompt kopieren',
+    pmCopied: '✅ Kopiert!',
+    pmCopyManual: 'Markieren & kopieren',
+    pmShowImg: '👀 Testbild zeigen',
+    micHttps: 'iPhone/Netzwerk braucht HTTPS für das Mikrofon 🔒 — unten tippen ✏️',
+    micUnsupported: 'Mikrofon wird in diesem Browser nicht unterstützt — unten tippen ✏️',
+    micDenied: 'Bitte Mikrofon im Browser erlauben und nochmal versuchen! 🎤',
+    micNotFound: 'Kein Mikrofon gefunden — unten tippen ✏️',
+    micFailed: name => `Mikrofon konnte nicht gestartet werden (${name || 'unbekannter Fehler'}) 🎤`,
+    micTooShort: 'Ich habe nichts richtig gehört — nochmal versuchen! 🎤',
+    micNoAudio: 'Keine Audiodatei aufgenommen — nochmal versuchen! 🎤',
+    genericErr: 'Hoppla, nochmal versuchen! 😅'
+  }
+};
+
+let currentLang = localStorage.getItem('malarladan_lang') === 'de' ? 'de' : 'sv';
+const T = () => I18N[currentLang];
+
+const VOICE_CLIPS = {
+  sv: { ask:'/assets/audio/sv/ask.mp3', done:'/assets/audio/sv/done.mp3', print:'/assets/audio/sv/print.mp3' },
+  de: { ask:'/assets/audio/de/ask.mp3', done:'/assets/audio/de/done.mp3', print:'/assets/audio/de/print.mp3' }
+};
+const audioCache={};
+function getVoiceAudio(key, lang=currentLang){
+  const cacheKey=`${lang}:${key}`;
+  if(!audioCache[cacheKey]){
+    const a=new Audio(VOICE_CLIPS[lang][key]);
+    a.preload='auto';
+    audioCache[cacheKey]=a;
+  }
+  return audioCache[cacheKey];
+}
+function preloadVoiceClips(lang=currentLang){
+  ['ask','done','print'].forEach(k=>getVoiceAudio(k, lang));
+}
+preloadVoiceClips(currentLang);
+
+function playVoiceClip(key){
+  return new Promise(resolve=>{
+    const clips=VOICE_CLIPS[currentLang];
+    if(!soundEnabled || !clips || !clips[key]){ resolve(); return; }
+    try{
+      const a=getVoiceAudio(key, currentLang);
+      a.pause();
+      a.currentTime=0;
+      let done=false;
+      const finish=()=>{ if(!done){ done=true; a.onended=null; a.onerror=null; resolve(); } };
+      a.onended=finish;
+      a.onerror=finish;
+      const p=a.play();
+      if(p && typeof p.catch==='function'){ p.catch(finish); }
+      setTimeout(finish, 4200);
+    }catch{ resolve(); }
+  });
+}
+
+function speak(key){
+  if(!soundEnabled) return;
+  if(VOICE_CLIPS[currentLang]?.[key]){
+    playVoiceClip(key);
+  }
+}
+
+/* ═══════════════ DOM FX HELPERS ═══════════════ */
+function ripple(x,y){
+  const el=document.createElement('div'); el.className='ripple';
+  el.style.cssText=`left:${x-40}px;top:${y-40}px;width:80px;height:80px;`;
+  document.body.appendChild(el); setTimeout(()=>el.remove(),700);
+}
+
+function wandStarsBurst(x,y,count=14){
+  const glyphs=['✦','✧','✨','★','⭐','🌟'];
+  for(let i=0;i<count;i++){
+    const el=document.createElement('div'); el.className='wand-star';
+    el.textContent=glyphs[i%glyphs.length];
+    const ang=Math.random()*Math.PI*2, dist=60+Math.random()*170;
+    el.style.cssText=`left:${x}px;top:${y}px;--fs:${.9+Math.random()*1.1}rem;--tx:${Math.cos(ang)*dist}px;--ty:${Math.sin(ang)*dist-40}px;--dur:${1.1+Math.random()*.8}s;--dl:${Math.random()*.35}s;`;
+    document.body.appendChild(el); setTimeout(()=>el.remove(),2300);
+  }
+}
+
+function poofClouds(x,y){
+  const count=12;
+  for(let i=0;i<count;i++){
+    const el=document.createElement('div'); el.className='poof-cloud';
+    const ang=(i/count)*Math.PI*2 + (Math.random()-.5)*.4;
+    const dist=70+Math.random()*120;
+    const sz=70+Math.random()*95;
+    el.style.cssText=`left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;--tx:${Math.cos(ang)*dist}px;--ty:${Math.sin(ang)*dist}px;--dur:${.85+Math.random()*.5}s;--dl:${Math.random()*.12}s;`;
+    document.body.appendChild(el); setTimeout(()=>el.remove(),1500);
+  }
+}
+
+function confettiBurst(count=65){
+  const cols=['#FFD700','#FF6EB4','#00E5CC','#BF5FFF','#FFF3A1','#44DD88','#55AAFF'];
+  for(let i=0;i<count;i++){
+    const el=document.createElement('div'); el.className='confetti-bit';
+    el.style.cssText=`left:${4+Math.random()*92}%;top:-14px;background:${cols[i%cols.length]};--tx:${(Math.random()-.5)*220}px;--ty:${102+Math.random()*25}vh;--cr:${Math.random()>.5?'':'-'}${360+Math.random()*720}deg;--cd:${1.3+Math.random()*1.4}s;--dl:${Math.random()*.55}s;border-radius:${Math.random()>.5?'50%':'3px'};`;
+    document.body.appendChild(el); setTimeout(()=>el.remove(),3200);
+  }
+}
+
+function shimmerEl(el){
+  const s=document.createElement('div'); s.className='shimmer-line';
+  el.appendChild(s); setTimeout(()=>s.remove(),950);
+}
+
+function spawnVoiceRing(){
+  const stage=document.getElementById('stage');
+  const r=document.createElement('div'); r.className='voice-ring';
+  stage.appendChild(r); setTimeout(()=>r.remove(),1150);
+}
+
+/* ═══════════════ ANIMATED MASCOT CONTROLLER ═══════════════ */
+const mascotWrap=document.getElementById('mascot-wrap');
+const mascotMouth=document.getElementById('mascot-mouth');
+const eyeL=document.getElementById('eye-l');
+const eyeR=document.getElementById('eye-r');
+const pupilL=document.getElementById('pupil-l');
+const pupilR=document.getElementById('pupil-r');
+const eyesNormal=document.getElementById('eyes-normal');
+const eyesStar=document.getElementById('eyes-star');
+
+let eyeT=0;
+setInterval(()=>{
+  eyeT+=.07;
+  const ex=Math.sin(eyeT)*2.2, ey=Math.cos(eyeT*.65)*1.4;
+  pupilL.setAttribute('cx',55+ex); pupilL.setAttribute('cy',54.5+ey);
+  pupilR.setAttribute('cx',77+ex); pupilR.setAttribute('cy',54.5+ey);
+},55);
+
+(function blinkLoop(){
+  setTimeout(()=>{
+    eyeL.setAttribute('ry','0.7'); eyeR.setAttribute('ry','0.7');
+    pupilL.style.opacity='0'; pupilR.style.opacity='0';
+    setTimeout(()=>{
+      eyeL.setAttribute('ry','8'); eyeR.setAttribute('ry','8');
+      pupilL.style.opacity='1'; pupilR.style.opacity='1';
+      blinkLoop();
+    },120);
+  }, 2400 + Math.random()*3200);
+})();
+
+function mascotSet(mode){
+  mascotWrap.className=mode||'';
+  if(mode==='cheer'){
+    eyesNormal.style.display='none'; eyesStar.style.display='block';
+    mascotMouth.setAttribute('d','M54,75 Q64,87 74,75');
+    setTimeout(()=>{
+      eyesNormal.style.display='block'; eyesStar.style.display='none';
+      if(state==='idle'||state==='result') mascotSet('');
+    },2600);
+  }else if(mode==='cast'){
+    eyesNormal.style.display='block'; eyesStar.style.display='none';
+    mascotMouth.setAttribute('d','M58,76 Q64,83 70,76');
+  }else{
+    eyesNormal.style.display='block'; eyesStar.style.display='none';
+    mascotMouth.setAttribute('d','M56,76 Q64,82 72,76');
+  }
+}
+
+// Tapping the mascot makes her giggle, sparkle, and cheer!
+mascotWrap.addEventListener('click',e=>{
+  e.stopPropagation();
+  soundSparkleChime();
+  const r=mascotWrap.getBoundingClientRect();
+  spawnDustBurst(r.left+r.width*.3, r.top+r.height*.4, 32, 5, -2);
+  wandStarsBurst(r.left+r.width*.3, r.top+r.height*.4, 6);
+  mascotSet('cheer');
+});
+
+/* ═══════════════ ADAPTIVE VAD + VISUALIZER ENGINE ═══════════════
+   1. Calibrates ambient room noise during the first 350ms
+   2. Adaptive speech threshold = clamp(noiseFloor * 2.3 + 5.5, 7.5, 22)
+   3. Requires >= 160ms of sustained speech so screen taps don't false-trigger
+   4. Once speech is heard & silence lasts 3000ms -> auto-stops & processes
+   5. Hard max deadline: 30000ms from recording start
+═══════════════════════════════════════════════════════════════ */
+const VAD_CALIBRATION_START_MS = 220;
+const VAD_CALIBRATION_END_MS   = 550;
+const VAD_SPEECH_HOLD_MS       = 160;
+const VAD_SILENCE_GRACE_MS     = 850;  // pause before 3s countdown & ticks begin
+const VAD_SILENCE_DURATION     = 3000;
+const VAD_MAX_DURATION         = 30000;
+
+const VAD_R = 92, VAD_CIRC = 2 * Math.PI * VAD_R;
+const VAD_MAX_R = 98, VAD_MAX_CIRC = 2 * Math.PI * VAD_MAX_R;
+const vadArc = document.getElementById('vad-arc');
+const vadMaxArc = document.getElementById('vad-max-arc');
+const vadRingWrap = document.getElementById('vad-ring-wrap');
+const vadPill = document.getElementById('vad-pill');
+
+let audioSource = null, audioAnalyser = null, wavProcessor = null, wavSilenceGain = null;
+let wavChunks = [], wavSampleRate = 48000, isCapturingWav = false;
+let vadTimeData = null, vadFreqData = null;
+let vadRafId = null, vadMaxTimer = null;
+let vadStartAt = 0, vadNoiseFloor = 3.5;
+let vadSpeechStartAt = null, vadSpeechDetected = false;
+let vadSilenceStartAt = null, vadLastBeepSec = 0;
+let vadLastRingAt = 0;
+
+function setVADSilenceProgress(fraction){
+  const dash = Math.max(0, Math.min(1, fraction)) * VAD_CIRC;
+  vadArc.style.strokeDasharray = `${dash} ${VAD_CIRC}`;
+  if(fraction > .66) vadArc.style.stroke = 'var(--gold)';
+  else if(fraction > .33) vadArc.style.stroke = 'var(--pink)';
+  else vadArc.style.stroke = '#ff5268';
+}
+
+function setVADMaxProgress(fraction){
+  const dash = Math.max(0, Math.min(1, fraction)) * VAD_MAX_CIRC;
+  vadMaxArc.style.strokeDasharray = `${dash} ${VAD_MAX_CIRC}`;
+}
+
+function encodeWav16k(chunks, inputSampleRate){
+  let totalLen = 0;
+  for(const c of chunks) totalLen += c.length;
+  const merged = new Float32Array(totalLen);
+  let offset = 0;
+  for(const c of chunks){ merged.set(c, offset); offset += c.length; }
+
+  // Downsample cleanly to 16 kHz mono for Whisper
+  const targetRate = 16000;
+  let samples = merged;
+  if(inputSampleRate > targetRate){
+    const ratio = inputSampleRate / targetRate;
+    const newLen = Math.max(1, Math.round(merged.length / ratio));
+    const down = new Float32Array(newLen);
+    let idx = 0;
+    for(let i = 0; i < newLen; i++){
+      const nextIdx = Math.min(merged.length, Math.round((i + 1) * ratio));
+      let acc = 0, cnt = 0;
+      for(let j = idx; j < nextIdx; j++){ acc += merged[j]; cnt++; }
+      down[i] = cnt > 0 ? acc / cnt : 0;
+      idx = nextIdx;
+    }
+    samples = down;
+  }
+
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const writeStr = (pos, str) => { for(let i=0;i<str.length;i++) view.setUint8(pos+i, str.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);           // PCM chunk size
+  view.setUint16(20, 1, true);            // PCM format
+  view.setUint16(22, 1, true);            // Mono
+  view.setUint32(24, targetRate, true);   // 16000 Hz
+  view.setUint32(28, targetRate * 2, true);
+  view.setUint16(32, 2, true);            // Block align
+  view.setUint16(34, 16, true);           // 16-bit
+  writeStr(36, 'data');
+  view.setUint32(40, samples.length * 2, true);
+
+  let pos = 44;
+  for(let i = 0; i < samples.length; i++){
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    pos += 2;
+  }
+  return new Blob([buffer], {type: 'audio/wav'});
+}
+
+function startAudioMonitor(stream){
+  const ac = getAudioCtx();
+  wavSampleRate = ac.sampleRate || 48000;
+  wavChunks = [];
+  isCapturingWav = true;
+
+  audioSource = ac.createMediaStreamSource(stream);
+  audioAnalyser = ac.createAnalyser();
+  audioAnalyser.fftSize = 512;
+  audioAnalyser.smoothingTimeConstant = 0.72;
+  audioSource.connect(audioAnalyser);
+
+  // Direct PCM WAV capture (works reliably across iOS Safari, Chrome, Edge, Firefox)
+  wavProcessor = ac.createScriptProcessor(4096, 1, 1);
+  wavSilenceGain = ac.createGain();
+  wavSilenceGain.gain.value = 0;
+  wavProcessor.onaudioprocess = e => {
+    if(!isCapturingWav) return;
+    const ch = e.inputBuffer.getChannelData(0);
+    wavChunks.push(new Float32Array(ch));
+  };
+  audioSource.connect(wavProcessor);
+  wavProcessor.connect(wavSilenceGain);
+  wavSilenceGain.connect(ac.destination);
+
+  vadTimeData = new Uint8Array(audioAnalyser.fftSize);
+  vadFreqData = new Uint8Array(audioAnalyser.frequencyBinCount);
+
+  // Build visualizer bars
+  visualizer.innerHTML = '';
+  for(let i=0;i<12;i++){
+    const b=document.createElement('div'); b.className='vis-bar'; b.style.height='5px';
+    visualizer.appendChild(b);
+  }
+  const bars = visualizer.querySelectorAll('.vis-bar');
+  visualizer.style.opacity = '1';
+
+  vadStartAt = performance.now();
+  vadNoiseFloor = 3.5;
+  vadSpeechStartAt = null;
+  vadSpeechDetected = false;
+  vadSilenceStartAt = null;
+  vadLastBeepSec = 0;
+  vadLastRingAt = 0;
+
+  setVADSilenceProgress(0);
+  setVADMaxProgress(1);
+  vadRingWrap.classList.add('show');
+  vadPill.classList.remove('show');
+
+  function tick(){
+    if(!audioAnalyser || state !== 'listening') return;
+    const now = performance.now();
+    const totalElapsed = now - vadStartAt;
+    const remainingMax = Math.max(0, VAD_MAX_DURATION - totalElapsed);
+    setVADMaxProgress(remainingMax / VAD_MAX_DURATION);
+
+    // 1. Time-domain RMS for VAD
+    audioAnalyser.getByteTimeDomainData(vadTimeData);
+    let sumSq = 0;
+    for(let i=0;i<vadTimeData.length;i++){
+      const v = vadTimeData[i] - 128;
+      sumSq += v * v;
+    }
+    const rms = Math.sqrt(sumSq / vadTimeData.length);
+    dustEnergy = Math.min(1, rms / 28);
+
+    // 2. Frequency bars for visualizer
+    audioAnalyser.getByteFrequencyData(vadFreqData);
+    bars.forEach((b, i) => {
+      const v = vadFreqData[i * 2 + 1] || 0;
+      b.style.height = Math.max(5, Math.min(34, v / 5.5)) + 'px';
+      b.style.opacity = .45 + (v / 255) * .55;
+    });
+
+    // 3. Ambient noise calibration (skip initial start-chime) & adaptive threshold
+    if(totalElapsed >= VAD_CALIBRATION_START_MS && totalElapsed < VAD_CALIBRATION_END_MS){
+      vadNoiseFloor = vadNoiseFloor * 0.78 + rms * 0.22;
+    } else if(!vadSpeechDetected && totalElapsed >= VAD_CALIBRATION_END_MS && rms < vadNoiseFloor * 1.6 + 3){
+      vadNoiseFloor = vadNoiseFloor * 0.96 + rms * 0.04;
+    }
+    const threshold = Math.max(7.5, Math.min(22, vadNoiseFloor * 2.3 + 5.5));
+    const isSpeakingNow = totalElapsed >= VAD_CALIBRATION_END_MS && rms > threshold;
+
+    if(isSpeakingNow){
+      orb.classList.add('speaking');
+      if(now - vadLastRingAt > 480){
+        vadLastRingAt = now;
+        spawnVoiceRing();
+      }
+      if(vadSpeechStartAt === null) vadSpeechStartAt = now;
+      if(!vadSpeechDetected && (now - vadSpeechStartAt) >= VAD_SPEECH_HOLD_MS){
+        vadSpeechDetected = true;
+        statusBub.textContent = T().speechMore;
+      }
+      if(vadSpeechDetected){
+        vadSilenceStartAt = null;
+        vadLastBeepSec = 0;
+        setVADSilenceProgress(1);
+        vadPill.classList.remove('show');
+      }
+    } else {
+      orb.classList.remove('speaking');
+      vadSpeechStartAt = null;
+
+      if(vadSpeechDetected){
+        if(vadSilenceStartAt === null){
+          vadSilenceStartAt = now;
+        }
+        const silentFor = now - vadSilenceStartAt;
+        if(silentFor < VAD_SILENCE_GRACE_MS){
+          // Natural breathing pause before the 3-second countdown starts
+          setVADSilenceProgress(1);
+          vadPill.classList.remove('show');
+        } else {
+          const countElapsed = silentFor - VAD_SILENCE_GRACE_MS;
+          const frac = Math.max(0, 1 - countElapsed / VAD_SILENCE_DURATION);
+          setVADSilenceProgress(frac);
+
+          const secsLeft = Math.ceil((VAD_SILENCE_DURATION - countElapsed) / 1000);
+          if(secsLeft > 0){
+            vadPill.textContent = T().countdown(secsLeft);
+            vadPill.classList.add('show');
+            if(secsLeft !== vadLastBeepSec){
+              vadLastBeepSec = secsLeft;
+              soundVADTick();
+            }
+          }
+          if(countElapsed >= VAD_SILENCE_DURATION){
+            soundVADStop();
+            stopListening();
+            return;
+          }
+        }
+      } else if(remainingMax <= 8000){
+        const maxSecs = Math.ceil(remainingMax / 1000);
+        vadPill.textContent = T().timeLeft(maxSecs);
+        vadPill.classList.add('show');
+      }
+    }
+
+    vadRafId = requestAnimationFrame(tick);
+  }
+
+  vadMaxTimer = setTimeout(()=>{
+    if(state === 'listening'){
+      soundVADStop();
+      stopListening();
+    }
+  }, VAD_MAX_DURATION);
+
+  vadRafId = requestAnimationFrame(tick);
+}
+
+function stopAudioMonitor(){
+  isCapturingWav = false;
+  cancelAnimationFrame(vadRafId);
+  clearTimeout(vadMaxTimer);
+  try{ wavProcessor?.disconnect(); }catch{}
+  try{ wavSilenceGain?.disconnect(); }catch{}
+  try{ audioSource?.disconnect(); }catch{}
+  try{ audioAnalyser?.disconnect(); }catch{}
+  wavProcessor = null; wavSilenceGain = null;
+  audioSource = null; audioAnalyser = null;
+  dustEnergy = 0;
+  orb.classList.remove('speaking');
+  vadRingWrap.classList.remove('show');
+  vadPill.classList.remove('show');
+  visualizer.style.opacity = '0';
+}
+
+/* ═══════════════ APP STATE MACHINE ═══════════════ */
+const orb=document.getElementById('orb');
+const orbAura=document.getElementById('orb-aura');
+const orbIcon=document.getElementById('orb-icon');
+const visualizer=document.getElementById('visualizer');
+const statusBub=document.getElementById('status-bubble');
+const loadDots=document.getElementById('loading-dots');
+const resultCard=document.getElementById('result-card');
+const resultImg=document.getElementById('result-img');
+const revealVeil=document.getElementById('reveal-veil');
+const paper=document.getElementById('paper');
+const heardDiv=document.getElementById('heard');
+const resultStatus=document.getElementById('result-status');
+const btnPrint=document.getElementById('btn-print');
+const btnRedo=document.getElementById('btn-redo');
+const copyRow=document.getElementById('copy-row');
+const resultActions=document.getElementById('result-actions');
+const textRow=document.getElementById('text-row');
+const spellCircle=document.getElementById('spell-circle');
+const modeBadge=document.getElementById('mode-badge');
+const magicFlash=document.getElementById('magic-flash');
+const textInput=document.getElementById('text-input');
+
+let state='idle';
+let mediaRecorder=null, activeStream=null, audioChunks=[];
+let currentImageId='', spellMsgTimer=null;
+
+const SPELL_MESSAGES=[
+  'Blandar stjärndamm… ✨',
+  'Viskar till enhörningen… 🦄',
+  'Målar med månljus… 🌙',
+  'Pudrar lite magi… 🪄',
+  'Trollar fram linjerna… 🎨'
+];
+
+const devToggle=document.getElementById('dev-toggle');
+const langBtn=document.getElementById('lang-btn');
+const langFlag=document.getElementById('lang-flag');
+const langCode=document.getElementById('lang-code');
+let imageMode=(sessionStorage.getItem('malarladan_image_mode')==='fake')?'fake':'real';
+
+function renderFlagSVG(lang){
+  if(lang==='de'){
+    return '<rect width="24" height="6" y="0" fill="#111"/><rect width="24" height="6" y="6" fill="#DD0000"/><rect width="24" height="6" y="12" fill="#FFCE00"/>';
+  }
+  return '<rect width="24" height="18" fill="#006AA7"/><rect width="4" height="18" x="7" fill="#FECC00"/><rect width="24" height="4" y="7" fill="#FECC00"/>';
+}
+
+function applyLanguage(lang){
+  currentLang=(lang==='de')?'de':'sv';
+  localStorage.setItem('malarladan_lang', currentLang);
+  document.documentElement.lang=currentLang;
+  const t=T();
+  document.title=t.pageTitle;
+  document.getElementById('title').textContent=t.headerTitle;
+  paper.setAttribute('data-watermark', t.watermark);
+  document.getElementById('gallery-btn-label').textContent=t.galleryBtn;
+  document.getElementById('gallery-title').textContent=t.galleryTitle;
+  galleryClose.textContent=t.galleryClose;
+  document.getElementById('gallery-empty-txt').innerHTML=t.galleryEmpty;
+  textInput.placeholder=t.inputPlaceholder;
+  document.getElementById('err-prompt-wrap').querySelector('.popup-label').textContent=t.errPromptLabel;
+  errSwitchFake.textContent=t.errSwitchFake;
+  errClose.textContent=t.errClose;
+  document.getElementById('pm-title').textContent=t.pmTitle;
+  document.getElementById('pm-heard-lbl').textContent=t.pmHeard;
+  document.getElementById('pm-prompt-lbl').textContent=t.pmPrompt;
+  pmCopy.textContent=t.pmCopy;
+  pmShowImg.textContent=t.pmShowImg;
+
+  langFlag.innerHTML=renderFlagSVG(currentLang);
+  langCode.textContent=currentLang.toUpperCase();
+  syncDevToggleUI();
+  resetPrintButton();
+  if(state==='idle') statusBub.textContent=t.idleBubble;
+  preloadVoiceClips(currentLang);
+}
+
+langBtn.addEventListener('click',()=>{
+  soundTap();
+  const next=(currentLang==='sv')?'de':'sv';
+  applyLanguage(next);
+  if(galleryModal.classList.contains('show')) openGallery();
+});
+
+function syncDevToggleUI(){
+  const isFake=imageMode==='fake';
+  devToggle.classList.toggle('fake', isFake);
+  devToggle.textContent=isFake ? T().devFake : T().devReal;
+}
+
+devToggle.addEventListener('click',()=>{
+  soundTap();
+  imageMode=(imageMode==='fake')?'real':'fake';
+  sessionStorage.setItem('malarladan_image_mode', imageMode);
+  syncDevToggleUI();
+  statusBub.textContent=imageMode==='fake' ? T().devSwitchedFake : T().devSwitchedReal;
+});
+
+fetch('/health').then(r=>r.json()).then(d=>{
+  if(!sessionStorage.getItem('malarladan_image_mode') && d.defaultImageMode){
+    imageMode = d.defaultImageMode === 'fake' ? 'fake' : 'real';
+    syncDevToggleUI();
+  }
+  const imgModel=(d.imageModel||'').replace(/^gemini-/,'');
+  if(d.dryRun){
+    modeBadge.textContent=`🧪 Demo · ${d.sttEngine}`;
+  }else if(d.devMode){
+    modeBadge.textContent=`🛠️ Dev · ${d.sttEngine}`;
+  }else{
+    modeBadge.textContent=`✨ Prod · ${imgModel || d.sttEngine}`;
+  }
+}).catch(()=>modeBadge.textContent='✨ Målarlådan');
+
+function clearSpellMessages(){
+  if(spellMsgTimer){clearInterval(spellMsgTimer); spellMsgTimer=null;}
+}
+
+function goIdle(){
+  state='idle';
+  clearSpellMessages();
+  stopAudioMonitor();
+  orb.className=''; orbAura.className='';
+  orbIcon.textContent='🌟';
+  statusBub.textContent=T().idleBubble;
+  loadDots.style.display='none';
+  textRow.style.display='flex';
+  spellCircle.className='';
+  dustMode='idle';
+  mascotSet('');
+}
+
+function goListening(){
+  state='listening';
+  clearSpellMessages();
+  orb.className='listening'; orbAura.className='listening';
+  orbIcon.textContent='🎤';
+  statusBub.textContent=T().listeningBubble;
+  textRow.style.display='none';
+  loadDots.style.display='none';
+  spellCircle.className='';
+  dustMode='listening';
+  mascotSet('dance');
+  soundListen();
+}
+
+function goGenerating(text){
+  state='generating';
+  orb.className='generating'; orbAura.className='generating';
+  orbIcon.textContent='🪄';
+  loadDots.style.display='flex';
+  textRow.style.display='none';
+  spellCircle.className='active';
+  dustMode='generating';
+  mascotSet('cast');
+  if(text && text !== '…'){
+    heardDiv.textContent=`✨ "${text}" ✨`;
+    heardDiv.style.display='block';
+  }
+  clearSpellMessages();
+  let idx=0;
+  const spells=T().spells;
+  statusBub.textContent = spells[0];
+  spellMsgTimer = setInterval(()=>{
+    idx = (idx + 1) % spells.length;
+    statusBub.textContent = spells[idx];
+  }, 2200);
+}
+
+function goResult(data){
+  state='result';
+  openedFromGallery=false;
+  btnRedo.innerHTML=`<span class="e">✨</span><span>${T().btnNew}</span>`;
+  clearSpellMessages();
+  orb.className=''; orbAura.className='';
+  loadDots.style.display='none';
+  spellCircle.className='';
+  dustMode='idle';
+
+  currentImageId=data.imageId;
+  resultImg.src=data.imageUrl;
+  heardDiv.textContent = data.text ? `✨ "${data.text}" ✨` : `✨ ${T().newFallback} ✨`;
+  heardDiv.style.display='block';
+  resultStatus.textContent='';
+  copyRow.style.display='none';
+  resultActions.style.display='flex';
+  paper.classList.remove('printing');
+  refreshGalleryCount();
+
+  // === EPIC MULTI-PHASE FAIRYTALE REVEAL ===
+  const cx=innerWidth/2, cy=innerHeight/2;
+
+  // Phase 1: Golden Starlight Flash + Poof Clouds + Fairy Dust Supernova
+  magicFlash.classList.remove('boom');
+  void magicFlash.offsetWidth;
+  magicFlash.classList.add('boom');
+  poofClouds(cx, cy);
+  spawnDustBurst(cx, cy, 110, 9.5, -2.5);
+  wandStarsBurst(cx, cy, 18);
+  soundPoof();
+
+  // Phase 2: Open result card + Fairy-Dust Curtain Reveal over the image
+  revealVeil.classList.remove('sweeping');
+  void revealVeil.offsetWidth;
+  resultCard.classList.add('show');
+  setTimeout(()=>{
+    revealVeil.classList.add('sweeping');
+    spawnDustBurst(cx-90, cy-40, 35, 6, -2);
+    spawnDustBurst(cx+90, cy-40, 35, 6, -2);
+  }, 140);
+
+  // Phase 3: Shimmer sweep, confetti, mascot cheer, Swedish fairytale voice!
+  setTimeout(()=>{
+    shimmerEl(paper);
+    confettiBurst(55);
+    mascotSet('cheer');
+    speak('done');
+  }, 720);
+}
+
+function goError(msg){
+  state='idle';
+  clearSpellMessages();
+  stopAudioMonitor();
+  orb.className=''; orbAura.className='';
+  orbIcon.textContent='😴';
+  loadDots.style.display='none';
+  statusBub.textContent=msg||T().genericErr;
+  textRow.style.display='flex';
+  spellCircle.className='';
+  dustMode='idle';
+  mascotSet('');
+  soundError();
+}
+
+/* ═══════════════ ORB TAP ═══════════════ */
+orb.addEventListener('click',()=>{
+  const c=getOrbCenter();
+  if(state==='idle'){
+    soundTap();
+    ripple(c.x,c.y);
+    spawnDustBurst(c.x,c.y,36,5.5,-1.5);
+    startListening();
+  }else if(state==='listening'){
+    soundVADStop();
+    spawnDustBurst(c.x,c.y,28,5,-1);
+    stopListening();
+  }
+});
+
+/* ═══════════════ MICROPHONE & RECORDING ═══════════════ */
+function pickAudioMimeType(){
+  const candidates=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];
+  if(typeof MediaRecorder==='undefined') return '';
+  for(const m of candidates){
+    if(MediaRecorder.isTypeSupported(m)) return m;
+  }
+  return '';
+}
+
+async function startListening(){
+  if(!navigator.mediaDevices?.getUserMedia){
+    if(!window.isSecureContext){
+      goError(T().micHttps);
+    } else {
+      goError(T().micUnsupported);
+    }
+    return;
+  }
+  try{
+    const ac = getAudioCtx();
+    if(ac.state === 'suspended') await ac.resume();
+
+    activeStream = await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true},
+      video:false
+    });
+
+    goListening();
+    statusBub.textContent=T().askBubble;
+
+    // Play the friendly localized prompt BEFORE recording/VAD starts so the mic doesn't hear it
+    if(soundEnabled){
+      await playVoiceClip('ask');
+      if(state !== 'listening' || !activeStream) return;
+      statusBub.textContent=T().listeningBubble;
+    }
+
+    // Also keep MediaRecorder (no timeslice!) as secondary backup if WAV chunks are empty
+    mediaRecorder = null;
+    audioChunks = [];
+    if(typeof MediaRecorder !== 'undefined'){
+      try{
+        const mime = pickAudioMimeType();
+        mediaRecorder = mime ? new MediaRecorder(activeStream,{mimeType:mime}) : new MediaRecorder(activeStream);
+        mediaRecorder.ondataavailable = e => { if(e.data?.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.start();
+      }catch{ mediaRecorder = null; }
+    }
+
+    startAudioMonitor(activeStream);
+  }catch(err){
+    cleanupMic();
+    const name = err?.name || '';
+    if(name === 'NotAllowedError' || name === 'PermissionDeniedError'){
+      goError(T().micDenied);
+    } else if(name === 'NotFoundError' || name === 'DevicesNotFoundError'){
+      goError(T().micNotFound);
+    } else {
+      goError(T().micFailed(name));
+    }
+  }
+}
+
+function stopListening(){
+  if(state !== 'listening') return;
+  const capturedChunks = wavChunks.slice();
+  const capturedRate = wavSampleRate;
+  const recorder = mediaRecorder;
+  mediaRecorder = null;
+
+  stopAudioMonitor();
+
+  // Prefer direct 16 kHz mono PCM WAV (works identically on iPhone Safari & Chrome, zero codec issues)
+  if(capturedChunks.length > 0){
+    if(recorder && recorder.state === 'recording'){
+      try{ recorder.onstop = null; recorder.stop(); }catch{}
+    }
+    cleanupMic();
+    const wavBlob = encodeWav16k(capturedChunks, capturedRate);
+    if(wavBlob.size < 2000){
+      goError(T().micTooShort);
+      return;
+    }
+    processAudio(wavBlob, 'recording.wav');
+    return;
+  }
+
+  // Fallback to MediaRecorder blob if WAV buffer wasn't populated
+  if(recorder && recorder.state === 'recording'){
+    recorder.onstop = () => {
+      cleanupMic();
+      const blob = new Blob(audioChunks, {type: recorder.mimeType || 'audio/webm'});
+      if(blob.size < 400){
+        goError(T().micTooShort);
+        return;
+      }
+      const ext = blob.type.includes('mp4') ? 'mp4' : (blob.type.includes('ogg') ? 'ogg' : 'webm');
+      processAudio(blob, `audio.${ext}`);
+    };
+    recorder.stop();
+  } else {
+    cleanupMic();
+    goError(T().micNoAudio);
+  }
+}
+
+function cleanupMic(){
+  stopAudioMonitor();
+  activeStream?.getTracks().forEach(t=>t.stop());
+  activeStream=null;
+}
+
+/* ═══════════════ ERROR & DEV PROMPT POPUPS ═══════════════ */
+const errorModal=document.getElementById('error-modal');
+const errTitle=document.getElementById('err-title');
+const errCode=document.getElementById('err-code');
+const errMessage=document.getElementById('err-message');
+const errMeta=document.getElementById('err-meta');
+const errPromptWrap=document.getElementById('err-prompt-wrap');
+const errPrompt=document.getElementById('err-prompt');
+const errSwitchFake=document.getElementById('err-switch-fake');
+const errClose=document.getElementById('err-close');
+
+const promptModal=document.getElementById('prompt-modal');
+const pmHeard=document.getElementById('pm-heard');
+const pmPrompt=document.getElementById('pm-prompt');
+const pmCopy=document.getElementById('pm-copy');
+const pmShowImg=document.getElementById('pm-show-img');
+let pendingFakeData=null;
+
+function showErrorPopup(errObj){
+  const t=T();
+  errTitle.textContent='⚠️ ' + (t.errStages[errObj.stage] || t.errTitleDefault.replace('⚠️ ',''));
+  const codeText=[errObj.code, errObj.status].filter(Boolean).join(' ');
+  if(codeText){
+    errCode.textContent=codeText;
+    errCode.style.display='inline-block';
+  }else{
+    errCode.style.display='none';
+  }
+  errMessage.textContent=errObj.error || 'Error';
+  if(errObj.model){
+    errMeta.textContent=`${t.errModelPrefix}: ${errObj.model}`;
+    errMeta.style.display='block';
+  }else{
+    errMeta.style.display='none';
+  }
+  if(errObj.prompt){
+    errPrompt.textContent=errObj.prompt;
+    errPromptWrap.style.display='flex';
+  }else{
+    errPromptWrap.style.display='none';
+  }
+  errSwitchFake.style.display = (imageMode === 'real') ? 'inline-flex' : 'none';
+  errorModal.classList.add('show');
+}
+
+errClose.addEventListener('click',()=>{
+  soundTap();
+  errorModal.classList.remove('show');
+});
+errSwitchFake.addEventListener('click',()=>{
+  soundTap();
+  imageMode='fake';
+  sessionStorage.setItem('malarladan_image_mode','fake');
+  syncDevToggleUI();
+  errorModal.classList.remove('show');
+  statusBub.textContent='🧪 Bytte till Fejkbild + prompt-popup! Prova igen ✨';
+});
+
+function showFakePromptPopup(data){
+  pendingFakeData=data;
+  state='idle';
+  clearSpellMessages();
+  orb.className=''; orbAura.className='';
+  loadDots.style.display='none';
+  spellCircle.className='';
+  dustMode='idle';
+  mascotSet('cheer');
+  soundSparkleChime();
+  refreshGalleryCount();
+
+  pmHeard.textContent=data.text || '—';
+  pmPrompt.textContent=data.prompt || '—';
+  pmCopy.textContent=T().pmCopy;
+  promptModal.classList.add('show');
+}
+
+pmCopy.addEventListener('click',async()=>{
+  soundTap();
+  try{
+    await navigator.clipboard.writeText(pmPrompt.textContent);
+    pmCopy.textContent=T().pmCopied;
+  }catch{
+    pmCopy.textContent=T().pmCopyManual;
+  }
+});
+
+pmShowImg.addEventListener('click',()=>{
+  soundTap();
+  promptModal.classList.remove('show');
+  if(pendingFakeData){
+    const d=pendingFakeData;
+    pendingFakeData=null;
+    preloadAndReveal(d);
+  }
+});
+
+async function parseErrorResponse(r){
+  const raw=await r.text();
+  try{
+    const obj=JSON.parse(raw);
+    if(obj && typeof obj==='object'){
+      return {
+        error: obj.error || raw || `HTTP ${r.status}`,
+        code: obj.code || r.status,
+        status: obj.status || '',
+        stage: obj.stage || '',
+        model: obj.model || '',
+        prompt: obj.prompt || '',
+        reason: obj.reason || '',
+        retryAfterSec: obj.retryAfterSec || 0
+      };
+    }
+  }catch{}
+  return {error: raw || `HTTP ${r.status}`, code: r.status, reason: '', retryAfterSec: 0};
+}
+
+function handleProcessSuccess(data){
+  if(data.imageMode === 'fake'){
+    showFakePromptPopup(data);
+  }else{
+    preloadAndReveal(data);
+  }
+}
+
+/* ═══════════════ BACKEND API CALLS ═══════════════ */
+async function processAudio(blob, filename='recording.wav'){
+  const form=new FormData();
+  form.append('audio', blob, filename);
+  goGenerating('…');
+  try{
+    const r=await fetch(`/api/v1/process?imageMode=${encodeURIComponent(imageMode)}&lang=${encodeURIComponent(currentLang)}`,{method:'POST',body:form});
+    if(!r.ok){
+      const errObj=await parseErrorResponse(r);
+      goError(T().errBubble);
+      showErrorPopup(errObj);
+      return;
+    }
+    const data=await r.json();
+    handleProcessSuccess(data);
+  }catch(err){
+    goError(T().errNetBubble);
+    showErrorPopup({error: err?.message || T().errNetMsg});
+  }
+}
+
+async function processText(text){
+  goGenerating(text);
+  try{
+    const r=await fetch(`/api/v1/process?imageMode=${encodeURIComponent(imageMode)}&lang=${encodeURIComponent(currentLang)}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text, imageMode, lang:currentLang})
+    });
+    if(!r.ok){
+      const errObj=await parseErrorResponse(r);
+      goError(T().errBubble);
+      showErrorPopup(errObj);
+      return;
+    }
+    const data=await r.json();
+    handleProcessSuccess(data);
+  }catch(err){
+    goError(T().errNetBubble);
+    showErrorPopup({error: err?.message || T().errNetMsg});
+  }
+}
+
+function preloadAndReveal(data){
+  const img=new Image();
+  img.onload=()=>goResult(data);
+  img.onerror=()=>goResult(data);
+  img.src=data.imageUrl;
+}
+
+/* ═══════════════ RESULT, GALLERY & PRINT CONTROLS ═══════════════ */
+const galleryBtn=document.getElementById('gallery-btn');
+const galleryCount=document.getElementById('gallery-count');
+const galleryModal=document.getElementById('gallery-modal');
+const galleryClose=document.getElementById('gallery-close');
+const galleryGrid=document.getElementById('gallery-grid');
+const galleryEmpty=document.getElementById('gallery-empty');
+let openedFromGallery=false;
+
+function formatLocalDate(iso){
+  if(!iso) return '';
+  const d=new Date(iso);
+  if(isNaN(d.getTime())) return '';
+  const t=T();
+  const now=new Date();
+  const time=d.toLocaleTimeString(t.dateLocale,{hour:'2-digit',minute:'2-digit'});
+  const sameDay=d.toDateString()===now.toDateString();
+  if(sameDay) return `${t.today} ${time}`;
+  const yest=new Date(now); yest.setDate(now.getDate()-1);
+  if(d.toDateString()===yest.toDateString()) return `${t.yesterday} ${time}`;
+  return d.toLocaleDateString(t.dateLocale,{day:'numeric',month:'short'}) + ' ' + time;
+}
+
+async function fetchGalleryItems(){
+  try{
+    const r=await fetch('/api/v1/gallery',{cache:'no-store'});
+    if(!r.ok) return [];
+    const data=await r.json();
+    return Array.isArray(data.items) ? data.items : [];
+  }catch{ return []; }
+}
+
+function updateGalleryBadge(count){
+  galleryCount.textContent=String(count);
+  galleryCount.classList.toggle('has-items', count > 0);
+}
+
+async function refreshGalleryCount(){
+  const items=await fetchGalleryItems();
+  updateGalleryBadge(items.length);
+  return items;
+}
+
+async function openGallery(){
+  if(state==='listening') stopListening();
+  soundTap();
+  galleryModal.classList.add('show');
+  galleryModal.setAttribute('aria-hidden','false');
+
+  const items=await refreshGalleryCount();
+  galleryGrid.innerHTML='';
+  if(items.length===0){
+    galleryEmpty.style.display='flex';
+    return;
+  }
+  galleryEmpty.style.display='none';
+
+  for(const item of items){
+    const card=document.createElement('div');
+    card.className='gallery-item';
+    card.setAttribute('role','button');
+    card.setAttribute('tabindex','0');
+
+    const delBtn=document.createElement('button');
+    delBtn.type='button';
+    delBtn.className='gallery-del';
+    delBtn.title=T().deleteTitle;
+    delBtn.setAttribute('aria-label',T().deleteTitle);
+    delBtn.textContent='🗑️';
+    let confirmTimer=null;
+    delBtn.addEventListener('click',async e=>{
+      e.stopPropagation();
+      if(!delBtn.classList.contains('confirming')){
+        soundTap();
+        delBtn.classList.add('confirming');
+        delBtn.textContent=T().deleteConfirm;
+        confirmTimer=setTimeout(()=>{
+          delBtn.classList.remove('confirming');
+          delBtn.textContent='🗑️';
+        },2600);
+        return;
+      }
+      clearTimeout(confirmTimer);
+      delBtn.disabled=true;
+      delBtn.textContent='…';
+      try{
+        const r=await fetch(`/api/v1/gallery/${encodeURIComponent(item.imageId)}`,{method:'DELETE'});
+        if(!r.ok) throw new Error();
+        soundTap();
+        card.remove();
+        const remaining=galleryGrid.querySelectorAll('.gallery-item').length;
+        updateGalleryBadge(remaining);
+        if(remaining===0) galleryEmpty.style.display='flex';
+      }catch{
+        soundError();
+        delBtn.disabled=false;
+        delBtn.classList.remove('confirming');
+        delBtn.textContent='🗑️';
+      }
+    });
+
+    const wrap=document.createElement('div');
+    wrap.className='gallery-thumb-wrap';
+    const img=document.createElement('img');
+    img.className='gallery-thumb';
+    img.loading='lazy';
+    img.src=item.imageUrl;
+    img.alt=item.text || 'Sparad målarbild';
+    wrap.appendChild(img);
+
+    const cap=document.createElement('div');
+    cap.className='gallery-caption';
+    cap.textContent=item.text ? `"${item.text}"` : T().savedFallback;
+
+    const dt=document.createElement('div');
+    dt.className='gallery-date';
+    dt.textContent=formatLocalDate(item.createdAt);
+
+    card.appendChild(delBtn);
+    card.appendChild(wrap);
+    card.appendChild(cap);
+    if(dt.textContent) card.appendChild(dt);
+
+    card.addEventListener('click',()=>openSavedDrawing(item));
+    card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')openSavedDrawing(item);});
+    galleryGrid.appendChild(card);
+  }
+}
+
+function closeGallery(){
+  soundTap();
+  galleryModal.classList.remove('show');
+  galleryModal.setAttribute('aria-hidden','true');
+}
+
+function openSavedDrawing(item){
+  soundSparkleChime();
+  openedFromGallery=true;
+  state='result';
+  currentImageId=item.imageId;
+  resultImg.src=item.imageUrl;
+  heardDiv.textContent=item.text ? `✨ "${item.text}" ✨` : `✨ ${T().savedFallback} ✨`;
+  heardDiv.style.display='block';
+  resultStatus.textContent='';
+  copyRow.style.display='none';
+  resultActions.style.display='flex';
+  btnRedo.innerHTML=`<span class="e">📖</span><span>${T().btnBack}</span>`;
+  paper.classList.remove('printing');
+  revealVeil.classList.remove('sweeping');
+  resultCard.classList.add('show');
+  setTimeout(()=>{
+    shimmerEl(paper);
+    spawnDustBurst(innerWidth/2, innerHeight/2, 32, 5.5, -1.5);
+  },180);
+}
+
+galleryBtn.addEventListener('click', openGallery);
+galleryClose.addEventListener('click', closeGallery);
+refreshGalleryCount();
+
+const PRINT_COOLDOWN_MS = 4000;
+let isPrinting=false, printCooldownTimer=null;
+
+function resetPrintButton(){
+  clearTimeout(printCooldownTimer);
+  printCooldownTimer=null;
+  btnPrint.disabled=false;
+  btnPrint.innerHTML=`<span class="e">🖨️</span><span>${T().btnPrint}</span>`;
+}
+applyLanguage(currentLang);
+
+btnRedo.onclick=()=>{
+  soundTap();
+  resetPrintButton();
+  resultCard.classList.remove('show');
+  copyRow.style.display='none';
+  resultActions.style.display='flex';
+  resultStatus.textContent='';
+  if(openedFromGallery){
+    openedFromGallery=false;
+    state='idle';
+  } else {
+    setTimeout(goIdle,420);
+  }
+};
+
+btnPrint.onclick=()=>{
+  if(isPrinting || btnPrint.disabled) return;
+  soundTap();
+  resultStatus.textContent=T().askCopies;
+  resultActions.style.display='none';
+  copyRow.style.display='flex';
+};
+
+function cancelCopyChoice(){
+  soundTap();
+  copyRow.style.display='none';
+  resultActions.style.display='flex';
+  resultStatus.textContent='';
+}
+
+async function sendPrint(copies){
+  if(isPrinting) return;
+  isPrinting=true;
+  copyRow.querySelectorAll('button').forEach(b=>b.disabled=true);
+  btnPrint.disabled=true;
+
+  copyRow.style.display='none';
+  resultStatus.textContent=T().printChecking;
+
+  try{
+    let r=null;
+    const maxAttempts=8;
+    for(let attempt=0; attempt<maxAttempts; attempt++){
+      r=await fetch(`/api/v1/print?copies=${copies}`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({imageId:currentImageId})
+      });
+      if(r.status !== 429) break;
+      const errObj=await parseErrorResponse(r);
+      const waitMs=Math.min(4000, Math.max(1200, (errObj.retryAfterSec||2)*1000));
+      resultStatus.textContent=T().printWaiting;
+      await new Promise(res=>setTimeout(res, waitMs));
+    }
+    if(!r || !r.ok){
+      const errObj=r ? await parseErrorResponse(r) : {};
+      const localized = (errObj.reason && T().printReasons[errObj.reason]) || '';
+      throw new Error(localized || errObj.error || T().printFailed);
+    }
+
+    soundPrint();
+    confettiBurst(70);
+    paper.classList.remove('printing');
+    void paper.offsetWidth;
+    paper.classList.add('printing');
+    shimmerEl(paper);
+    spawnDustBurst(innerWidth/2, innerHeight*.48, 65, 7, -3);
+    wandStarsBurst(innerWidth/2, innerHeight*.48, 12);
+    speak('print');
+
+    resultStatus.textContent=T().printSent(copies);
+    btnPrint.innerHTML=`<span class="e">✅</span><span>${T().btnPrinted}</span>`;
+    resultActions.style.display='flex';
+    clearTimeout(printCooldownTimer);
+    printCooldownTimer=setTimeout(resetPrintButton, PRINT_COOLDOWN_MS);
+  }catch(err){
+    resultStatus.textContent=err?.message || T().printFailed;
+    soundError();
+    resetPrintButton();
+    resultActions.style.display='flex';
+  }finally{
+    isPrinting=false;
+    copyRow.querySelectorAll('button').forEach(b=>b.disabled=false);
+  }
+}
+
+document.getElementById('text-form').onsubmit=e=>{
+  e.preventDefault();
+  const v=textInput.value.trim();
+  if(!v) return;
+  textInput.blur();
+  soundTap();
+  textInput.value='';
+  const c=getOrbCenter();
+  spawnDustBurst(c.x,c.y,30,5,-1.5);
+  processText(v);
+};
+
+/* ═══════════════ INTERACTIVE FAIRY DUST TRAIL (TOUCH & POINTER) ═══════════════ */
+let lastTrailAt=0;
+function onSparkleMove(x,y){
+  const now=performance.now();
+  if(now - lastTrailAt < 28) return;
+  lastTrailAt = now;
+  spawnTrailDust(x,y,2);
+}
+document.addEventListener('touchstart',e=>{
+  const t=e.touches[0];
+  if(t) spawnDustBurst(t.clientX, t.clientY, 10, 2.8, -1);
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  const t=e.touches[0];
+  if(t) onSparkleMove(t.clientX, t.clientY);
+},{passive:true});
+document.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse') spawnDustBurst(e.clientX, e.clientY, 10, 2.8, -1);
+},{passive:true});
+document.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse' && e.buttons>0) onSparkleMove(e.clientX, e.clientY);
+},{passive:true});
+</script>
+</body>
+</html>
