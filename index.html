@@ -523,6 +523,7 @@ html,body{
 #mascot-wrap{
   position:absolute;top:-6%;right:-6%;
   width:42%;height:42%;z-index:9;cursor:pointer;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
   animation:mascotIdle 3.4s ease-in-out infinite;
   transform-origin:bottom center;
   filter:drop-shadow(0 8px 18px rgba(191,95,255,.45));
@@ -1553,6 +1554,7 @@ const I18N = {
     devReal: '🖼️ Riktig bild',
     devSwitchedFake: '🧪 Dev-läge: Fejkbild + prompt-popup aktiv!',
     devSwitchedReal: '🖼️ Prod-läge: Riktig AI-bildgenerering aktiv! ✨',
+    cancelledToast: 'Avbruten — tryck på kulan för att börja om! ✨',
     errTitleDefault: '⚠️ Något gick fel',
     errStages: { image:'Bildgenerering misslyckades', prompt:'Prompt-optimering misslyckades', stt:'Röstigenkänning misslyckades' },
     errPromptLabel: '✍️ Genererad prompt (lyckades!)',
@@ -1633,6 +1635,7 @@ const I18N = {
     devReal: '🖼️ Echtes Bild',
     devSwitchedFake: '🧪 Dev-Modus: Testbild + Prompt-Popup aktiv!',
     devSwitchedReal: '🖼️ Prod-Modus: Echte KI-Bilderzeugung aktiv! ✨',
+    cancelledToast: 'Abgebrochen — drück auf die Kugel zum Neustarten! ✨',
     errTitleDefault: '⚠️ Etwas ist schiefgelaufen',
     errStages: { image:'Bilderzeugung fehlgeschlagen', prompt:'Prompt-Optimierung fehlgeschlagen', stt:'Spracherkennung fehlgeschlagen' },
     errPromptLabel: '✍️ Erzeugter Prompt (hat geklappt!)',
@@ -1819,8 +1822,33 @@ function mascotSet(mode){
 }
 
 // Tapping the mascot makes her giggle, sparkle, and cheer!
+// Holding 5 seconds on the mascot toggles Dev/Fake image mode (even in prod).
+let mascotHoldTimer=null, mascotHoldTriggered=false;
+function clearMascotHold(){
+  if(mascotHoldTimer){ clearTimeout(mascotHoldTimer); mascotHoldTimer=null; }
+}
+mascotWrap.addEventListener('pointerdown',()=>{
+  clearMascotHold();
+  mascotHoldTriggered=false;
+  mascotHoldTimer=setTimeout(()=>{
+    mascotHoldTimer=null;
+    mascotHoldTriggered=true;
+    imageMode=(imageMode==='fake')?'real':'fake';
+    sessionStorage.setItem('malarladan_image_mode', imageMode);
+    syncDevToggleUI();
+    soundSparkleChime();
+    const r=mascotWrap.getBoundingClientRect();
+    wandStarsBurst(r.left+r.width*.3, r.top+r.height*.4, 12);
+    mascotSet('cheer');
+    showDevToast(imageMode==='fake' ? T().devSwitchedFake : T().devSwitchedReal);
+  }, 5000);
+});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>{
+  mascotWrap.addEventListener(ev, clearMascotHold);
+});
 mascotWrap.addEventListener('click',e=>{
   e.stopPropagation();
+  if(mascotHoldTriggered){ mascotHoldTriggered=false; return; }
   soundSparkleChime();
   const r=mascotWrap.getBoundingClientRect();
   spawnDustBurst(r.left+r.width*.3, r.top+r.height*.4, 32, 5, -2);
@@ -2267,7 +2295,9 @@ fetch('/health',{cache:'no-store'}).then(r=>r.json()).then(d=>{
     modeBadge.style.display='none';
     devToggle.style.display='none';
     appEl.classList.remove('dev-chrome');
-    imageMode='real';
+    if(!sessionStorage.getItem('malarladan_image_mode')){
+      imageMode='real';
+    }
   }
   if(d.authRequired && !d.authenticated){
     showAuthModal();
@@ -2295,7 +2325,7 @@ function resumeBackgroundApp(){
   bgPaused=false;
   if(window.startStarsLoop) window.startStarsLoop();
   startDustLoop();
-  if(state==='idle' && Date.now()-lastHealthCheckAt > 120000){
+  if(state==='idle' && Date.now()-lastHealthCheckAt > 30000){
     lastHealthCheckAt=Date.now();
     fetch('/health',{cache:'no-store'}).then(r=>r.json()).then(d=>{
       if(initialUiVersion && d.uiVersion && d.uiVersion !== initialUiVersion){
@@ -2449,6 +2479,31 @@ function goError(msg){
 }
 
 /* ═══════════════ ORB TAP ═══════════════ */
+function cancelListening(){
+  if(state!=='asking' && state!=='listening') return;
+  stopVoiceClip('ask');
+  try{
+    if(mediaRecorder && mediaRecorder.state==='recording'){
+      mediaRecorder.onstop=null;
+      mediaRecorder.ondataavailable=null;
+      mediaRecorder.stop();
+    }
+  }catch{}
+  mediaRecorder=null;
+  wavChunks=[];
+  audioChunks=[];
+  cleanupMic();
+  goIdle();
+  soundError();
+  showDevToast(T().cancelledToast);
+}
+
+statusBub.addEventListener('click',()=>{
+  if(state==='asking' || state==='listening'){
+    cancelListening();
+  }
+});
+
 orb.addEventListener('click',()=>{
   const c=getOrbCenter();
   if(state==='idle'){
@@ -2457,9 +2512,7 @@ orb.addEventListener('click',()=>{
     spawnDustBurst(c.x,c.y,36,5.5,-1.5);
     startListening();
   }else if(state==='asking'){
-    stopVoiceClip('ask');
-    cleanupMic();
-    goIdle();
+    cancelListening();
   }else if(state==='listening'){
     soundVADStop();
     spawnDustBurst(c.x,c.y,28,5,-1);
