@@ -608,7 +608,10 @@ html,body{
   background-size:220% 100%;
   animation:genGradFlow 1.6s linear infinite;
   box-shadow:0 0 14px rgba(255,215,0,.65),0 0 24px rgba(255,110,180,.4);
-  transition:width .24s cubic-bezier(.22,.9,.36,1);
+  transition:width .16s linear;
+}
+#gen-progress-fill.finishing{
+  transition:width .26s cubic-bezier(.22,1,.36,1);
 }
 #gen-progress-tip{
   position:absolute;right:-9px;top:50%;transform:translateY(-52%);
@@ -2403,10 +2406,23 @@ function clearSpellMessages(){
   if(spellMsgTimer){clearInterval(spellMsgTimer); spellMsgTimer=null;}
   if(genProgressTimer){clearInterval(genProgressTimer); genProgressTimer=null;}
   genProgressWrap.classList.remove('show');
+  genProgressFill.classList.remove('finishing');
   genProgressFill.style.width='0%';
   orb.style.removeProperty('--gen-scale');
   orbIcon.classList.remove('pop');
   statusBub.classList.remove('generating');
+}
+
+function finishGeneratingProgress(){
+  return new Promise(resolve=>{
+    if(state!=='generating'){ resolve(); return; }
+    if(genProgressTimer){ clearInterval(genProgressTimer); genProgressTimer=null; }
+    if(spellMsgTimer){ clearInterval(spellMsgTimer); spellMsgTimer=null; }
+    genProgressFill.classList.add('finishing');
+    genProgressFill.style.width='100%';
+    orb.style.setProperty('--gen-scale','1.15');
+    setTimeout(resolve, 280);
+  });
 }
 
 function goIdle(){
@@ -2479,13 +2495,19 @@ function goGenerating(text){
   if(!bgPaused) spawnVoiceRing();
 
   const startedAt=Date.now();
+  const targetSec=17.5; // Calibrated just above real end-to-end average (~13.5s image + ~2-2.5s STT/prompt)
   genProgressTimer = setInterval(()=>{
     if(state!=='generating' || bgPaused) return;
     const elapsed=(Date.now()-startedAt)/1000;
-    const pct=Math.min(95, 5 + 90 * (1 - Math.exp(-elapsed / 6.2)));
+    let pct;
+    if(elapsed <= targetSec){
+      pct = 4 + 88 * (elapsed / targetSec);
+    } else {
+      pct = 92 + 5 * (1 - Math.exp(-(elapsed - targetSec) / 8));
+    }
     genProgressFill.style.width=pct.toFixed(1)+'%';
     orb.style.setProperty('--gen-scale', (1 + (pct/100)*0.12).toFixed(3));
-  }, 120);
+  }, 100);
 
   spellMsgTimer = setInterval(()=>{
     if(state!=='generating') return;
@@ -2844,7 +2866,7 @@ async function parseErrorResponse(r){
 
 function handleProcessSuccess(data){
   if(data.imageMode === 'fake'){
-    showFakePromptPopup(data);
+    finishGeneratingProgress().then(()=>showFakePromptPopup(data));
   }else{
     preloadAndReveal(data);
   }
@@ -2894,10 +2916,13 @@ async function processText(text){
 }
 
 function preloadAndReveal(data){
-  const img=new Image();
-  img.onload=()=>goResult(data);
-  img.onerror=()=>goResult(data);
-  img.src=data.imageUrl;
+  const imgReady=new Promise(resolve=>{
+    const img=new Image();
+    img.onload=resolve;
+    img.onerror=resolve;
+    img.src=data.imageUrl;
+  });
+  Promise.all([imgReady, finishGeneratingProgress()]).then(()=>goResult(data));
 }
 
 /* ═══════════════ RESULT, GALLERY & PRINT CONTROLS ═══════════════ */
