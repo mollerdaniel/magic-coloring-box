@@ -467,19 +467,23 @@ html,body{
 }
 @keyframes orbPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.06)}}
 #orb.generating{
-  animation:orbMagic 1.7s ease-in-out infinite;
+  animation:orbMagic 1.85s ease-in-out infinite;
   background:
     radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0%,rgba(255,255,255,.3) 16%,transparent 35%),
-    conic-gradient(from 0deg,rgba(255,215,0,.9),rgba(255,110,180,.88),rgba(191,95,255,.9),rgba(0,229,204,.88),rgba(255,215,0,.9));
+    conic-gradient(from 0deg,rgba(255,215,0,.92),rgba(255,110,180,.9),rgba(191,95,255,.92),rgba(0,229,204,.9),rgba(255,215,0,.92));
   box-shadow:
-    0 0 0 6px rgba(255,215,0,.5),
-    0 0 75px 26px rgba(255,215,0,.55),
-    0 0 140px 50px rgba(191,95,255,.35),
-    inset 0 0 35px rgba(255,255,255,.4);
+    0 0 0 6px rgba(255,215,0,.52),
+    0 0 75px 26px rgba(255,215,0,.58),
+    0 0 140px 50px rgba(191,95,255,.38),
+    inset 0 0 36px rgba(255,255,255,.45);
+}
+#orb.generating::before{
+  border-color:rgba(255,243,161,.78);
+  animation-duration:4s;
 }
 @keyframes orbMagic{
-  0%,100%{transform:translate(-50%,-50%) scale(1) rotate(0deg)}
-  50%{transform:translate(-50%,-50%) scale(1.08) rotate(180deg)}
+  0%,100%{transform:translate(-50%,-50%) scale(var(--gen-scale,1));filter:hue-rotate(0deg)}
+  50%{transform:translate(-50%,-50%) scale(calc(var(--gen-scale,1) * 1.09));filter:hue-rotate(55deg)}
 }
 
 #orb-icon{
@@ -487,6 +491,12 @@ html,body{
   font-size:clamp(2.8rem,11vw,4.3rem);pointer-events:none;
   filter:drop-shadow(0 0 16px rgba(255,255,255,.9));
   transition:transform .3s;z-index:6;
+}
+#orb-icon.pop{animation:orbIconPop .52s cubic-bezier(.34,1.65,.64,1)}
+@keyframes orbIconPop{
+  0%{transform:scale(.55) rotate(-14deg);opacity:.5}
+  65%{transform:scale(1.24) rotate(8deg);opacity:1}
+  100%{transform:scale(1) rotate(0deg);opacity:1}
 }
 #orb.generating #orb-icon{animation:counterSpin 1.7s ease-in-out infinite}
 @keyframes counterSpin{
@@ -579,6 +589,36 @@ html,body{
   box-shadow:0 8px 26px rgba(0,0,0,.3);
   transition:all .3s;max-width:94vw;
 }
+#status-bubble.generating{
+  border-color:rgba(255,215,0,.52);
+  box-shadow:0 8px 28px rgba(191,95,255,.35),0 0 22px rgba(255,215,0,.22);
+}
+#gen-progress-wrap{
+  display:none;position:relative;
+  width:min(310px,82vw);height:14px;border-radius:999px;
+  background:rgba(255,255,255,.12);
+  border:1.5px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 0 18px rgba(191,95,255,.28);
+  overflow:visible;padding:2px;
+}
+#gen-progress-wrap.show{display:block}
+#gen-progress-fill{
+  position:relative;height:100%;width:0%;min-width:12px;border-radius:999px;
+  background:linear-gradient(90deg,#BF5FFF,#FF6EB4,#FFD700,#00E5CC,#BF5FFF);
+  background-size:220% 100%;
+  animation:genGradFlow 1.6s linear infinite;
+  box-shadow:0 0 14px rgba(255,215,0,.65),0 0 24px rgba(255,110,180,.4);
+  transition:width .24s cubic-bezier(.22,.9,.36,1);
+}
+#gen-progress-tip{
+  position:absolute;right:-9px;top:50%;transform:translateY(-52%);
+  font-size:1.05rem;line-height:1;pointer-events:none;
+  filter:drop-shadow(0 0 8px rgba(255,243,161,.95));
+  animation:genTipPulse .85s ease-in-out infinite;
+}
+@keyframes genGradFlow{0%{background-position:0% 50%}100%{background-position:220% 50%}}
+@keyframes genTipPulse{0%,100%{transform:translateY(-52%) scale(.92)}50%{transform:translateY(-52%) scale(1.22)}}
+
 #loading-dots{display:none;gap:10px;align-items:center;justify-content:center;height:20px}
 .dot{width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold);animation:dotBounce 1.1s ease-in-out infinite}
 .dot:nth-child(2){animation-delay:.18s;background:var(--pink);box-shadow:0 0 12px var(--pink)}
@@ -1047,6 +1087,9 @@ html,body{
   <!-- BOTTOM BAR -->
   <div id="bottom-bar">
     <div id="status-bubble">Tryck på kulan och berätta! 🌟</div>
+    <div id="gen-progress-wrap" aria-hidden="true">
+      <div id="gen-progress-fill"><span id="gen-progress-tip">✨</span></div>
+    </div>
     <div id="loading-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
     <div id="text-row">
       <form id="text-form" autocomplete="off" style="display:contents">
@@ -1491,6 +1534,13 @@ function soundListen(){[440,554.37,659.25,880].forEach((f,i)=>playTone(f,'sine',
 function soundVADTick(){playTone(1046.5,'sine',.09,.07);}
 function soundVADStop(){playTone(659,'sine',.18,.14,0);playTone(988,'sine',.22,.14,.07);}
 function soundSparkleChime(){[1175,1397,1568,2093].forEach((f,i)=>playTone(f,'sine',.18,.07,i*.045));}
+function soundGeneratingPulse(step){
+  if(!soundEnabled || bgPaused) return;
+  const notes=[523.25,587.33,659.25,783.99,880.0,1046.5];
+  const base=notes[step % notes.length];
+  playTone(base,'sine',.38,.055,0);
+  playTone(base*1.5,'triangle',.28,.026,.08);
+}
 function soundPoof(){
   // Fairytale whoosh + sparkling harp arpeggio
   playTone(220,'triangle',.35,.15,0,720);
@@ -2345,8 +2395,18 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide', pauseBackgroundApp);
 
+const genProgressWrap=document.getElementById('gen-progress-wrap');
+const genProgressFill=document.getElementById('gen-progress-fill');
+let genProgressTimer=null;
+
 function clearSpellMessages(){
   if(spellMsgTimer){clearInterval(spellMsgTimer); spellMsgTimer=null;}
+  if(genProgressTimer){clearInterval(genProgressTimer); genProgressTimer=null;}
+  genProgressWrap.classList.remove('show');
+  genProgressFill.style.width='0%';
+  orb.style.removeProperty('--gen-scale');
+  orbIcon.classList.remove('pop');
+  statusBub.classList.remove('generating');
 }
 
 function goIdle(){
@@ -2395,9 +2455,15 @@ function goListening(){
 
 function goGenerating(text){
   state='generating';
+  clearSpellMessages();
   orb.className='generating'; orbAura.className='generating';
-  orbIcon.textContent='🪄';
-  loadDots.style.display='flex';
+  statusBub.classList.add('generating');
+  const genIcons=['🪄','🎨','✏️','🌟','✨'];
+  orbIcon.textContent=genIcons[0];
+  loadDots.style.display='none';
+  genProgressWrap.classList.add('show');
+  genProgressFill.style.width='5%';
+  orb.style.setProperty('--gen-scale','1');
   textRow.style.display='none';
   spellCircle.className='active';
   dustMode='generating';
@@ -2406,13 +2472,35 @@ function goGenerating(text){
     heardDiv.textContent=`✨ "${text}" ✨`;
     heardDiv.style.display='block';
   }
-  clearSpellMessages();
   let idx=0;
   const spells=T().spells;
   statusBub.textContent = spells[0];
+  soundGeneratingPulse(0);
+  if(!bgPaused) spawnVoiceRing();
+
+  const startedAt=Date.now();
+  genProgressTimer = setInterval(()=>{
+    if(state!=='generating' || bgPaused) return;
+    const elapsed=(Date.now()-startedAt)/1000;
+    const pct=Math.min(95, 5 + 90 * (1 - Math.exp(-elapsed / 6.2)));
+    genProgressFill.style.width=pct.toFixed(1)+'%';
+    orb.style.setProperty('--gen-scale', (1 + (pct/100)*0.12).toFixed(3));
+  }, 120);
+
   spellMsgTimer = setInterval(()=>{
+    if(state!=='generating') return;
     idx = (idx + 1) % spells.length;
     statusBub.textContent = spells[idx];
+    orbIcon.textContent = genIcons[idx % genIcons.length];
+    orbIcon.classList.remove('pop');
+    void orbIcon.offsetWidth;
+    orbIcon.classList.add('pop');
+    soundGeneratingPulse(idx);
+    if(!bgPaused){
+      spawnVoiceRing();
+      const c=getOrbCenter();
+      wandStarsBurst(c.x, c.y, 7);
+    }
   }, 2200);
 }
 

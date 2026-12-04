@@ -1,0 +1,3 @@
+# TODO
+
+- **Ritboken (100+ bilder):** Inför paginering (`limit` + `offset` + `total`) i `/api/v1/gallery` och infinite scroll med `IntersectionObserver` i UI:t (ev. små thumbnails för snabbare laddning på mobil).
