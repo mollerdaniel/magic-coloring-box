@@ -783,12 +783,14 @@ func (g *GeminiImage) GenerateImage(prompt string) (string, string, error) {
 	}
 
 	models := parseModelCandidates(g.Model, "gemini-nano-banana-2.1")
+	usedModel := models[0]
 	var (
 		statusCode int
 		body       []byte
 		err        error
 	)
 	for i, model := range models {
+		usedModel = model
 		reqBody := map[string]any{
 			"model": model,
 			"input": prompt,
@@ -887,7 +889,7 @@ func (g *GeminiImage) GenerateImage(prompt string) (string, string, error) {
 	}
 
 	if b64Data == "" {
-		return "", "", &APIError{Stage: "image", Model: model, Message: "Gemini returnerade ingen bilddata"}
+		return "", "", &APIError{Stage: "image", Model: usedModel, Message: "Gemini returnerade ingen bilddata"}
 	}
 
 	imgBytes, err := base64.StdEncoding.DecodeString(b64Data)
