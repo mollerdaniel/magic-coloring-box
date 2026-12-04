@@ -2400,7 +2400,29 @@ window.addEventListener('pagehide', pauseBackgroundApp);
 
 const genProgressWrap=document.getElementById('gen-progress-wrap');
 const genProgressFill=document.getElementById('gen-progress-fill');
-let genProgressTimer=null;
+let genProgressTimer=null, genStartedAt=0;
+
+function getEstimatedGenSec(){
+  try{
+    const arr=JSON.parse(localStorage.getItem('malarladan_gen_times')||'[]');
+    if(Array.isArray(arr) && arr.length>0){
+      const avg=arr.reduce((a,b)=>a+b,0)/arr.length;
+      return Math.min(40, Math.max(6, avg * 1.08));
+    }
+  }catch{}
+  return 17.5; // Default calibrated from real Nano Banana 2.1 runs (~13.5s image + ~2-2.5s STT/prompt)
+}
+
+function recordGenDuration(sec){
+  if(!(sec >= 3 && sec <= 45)) return;
+  try{
+    const arr=JSON.parse(localStorage.getItem('malarladan_gen_times')||'[]');
+    const clean=Array.isArray(arr) ? arr.filter(n=>typeof n==='number' && n>=3 && n<=45) : [];
+    clean.push(Number(sec.toFixed(2)));
+    while(clean.length > 5) clean.shift();
+    localStorage.setItem('malarladan_gen_times', JSON.stringify(clean));
+  }catch{}
+}
 
 function clearSpellMessages(){
   if(spellMsgTimer){clearInterval(spellMsgTimer); spellMsgTimer=null;}
@@ -2494,11 +2516,11 @@ function goGenerating(text){
   soundGeneratingPulse(0);
   if(!bgPaused) spawnVoiceRing();
 
-  const startedAt=Date.now();
-  const targetSec=17.5; // Calibrated just above real end-to-end average (~13.5s image + ~2-2.5s STT/prompt)
+  genStartedAt=Date.now();
+  const targetSec=getEstimatedGenSec();
   genProgressTimer = setInterval(()=>{
     if(state!=='generating' || bgPaused) return;
-    const elapsed=(Date.now()-startedAt)/1000;
+    const elapsed=(Date.now()-genStartedAt)/1000;
     let pct;
     if(elapsed <= targetSec){
       pct = 4 + 88 * (elapsed / targetSec);
@@ -2865,6 +2887,9 @@ async function parseErrorResponse(r){
 }
 
 function handleProcessSuccess(data){
+  if(data.imageMode !== 'fake' && genStartedAt > 0){
+    recordGenDuration((Date.now() - genStartedAt) / 1000);
+  }
   if(data.imageMode === 'fake'){
     finishGeneratingProgress().then(()=>showFakePromptPopup(data));
   }else{

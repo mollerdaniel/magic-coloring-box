@@ -796,6 +796,61 @@ func TestOptionalAppPasswordAuth(t *testing.T) {
 	}
 }
 
+func TestGeminiImageModelFallback(t *testing.T) {
+	var seenModels []string
+	pngPayload := base64.StdEncoding.EncodeToString([]byte("\x89PNG\r\n\x1a\nfake-png-bytes"))
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Model string `json:"model"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		seenModels = append(seenModels, req.Model)
+		if req.Model == "gemini-nano-banana-retired" {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"error":{"code":404,"message":"model not found","status":"NOT_FOUND"}}`))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"steps": []map[string]any{
+				{
+					"type": "model",
+					"content": []map[string]any{
+						{"type": "image", "mime_type": "image/png", "data": pngPayload},
+					},
+				},
+			},
+		})
+	}))
+	defer srv.Close()
+
+	origBase := geminiAPIBase
+	geminiAPIBase = srv.URL
+	defer func() { geminiAPIBase = origBase }()
+
+	outDir := t.TempDir()
+	img := &GeminiImage{
+		APIKey:     "test-key",
+		Model:      "gemini-nano-banana-retired, gemini-nano-banana-2.1",
+		OutputDir:  outDir,
+		HTTPClient: srv.Client(),
+	}
+	id, path, err := img.GenerateImage("a friendly dragon")
+	if err != nil {
+		t.Fatalf("expected fallback to succeed, got err: %v", err)
+	}
+	if id == "" || !strings.HasSuffix(path, ".png") {
+		t.Fatalf("unexpected generated output: id=%q path=%q", id, path)
+	}
+	if len(seenModels) != 2 || seenModels[0] != "gemini-nano-banana-retired" || seenModels[1] != "gemini-nano-banana-2.1" {
+		t.Fatalf("expected fallback chain [retired, 2.1], got %v", seenModels)
+	}
+}
+
 func decodePWGPackBitsLine(enc []byte, width int) ([]byte, error) {
 	out := make([]byte, 0, width)
 	pos := 0

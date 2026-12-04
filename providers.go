@@ -450,10 +450,34 @@ func parseGeminiAPIError(stage, model string, statusCode int, body []byte) *APIE
 	return ae
 }
 
+var geminiAPIBase = "https://generativelanguage.googleapis.com"
+
+func parseModelCandidates(spec, fallbackDefault string) []string {
+	var out []string
+	for _, part := range strings.Split(spec, ",") {
+		if m := strings.TrimSpace(part); m != "" {
+			out = append(out, m)
+		}
+	}
+	if len(out) == 0 && fallbackDefault != "" {
+		return []string{fallbackDefault}
+	}
+	return out
+}
+
+func shouldFallbackModelStatus(statusCode int) bool {
+	return statusCode == http.StatusNotFound ||
+		statusCode == http.StatusTooManyRequests ||
+		statusCode == http.StatusInternalServerError ||
+		statusCode == http.StatusBadGateway ||
+		statusCode == http.StatusServiceUnavailable ||
+		statusCode == http.StatusGatewayTimeout
+}
+
 // postGeminiJSON posts JSON to Gemini's generateContent endpoint using x-goog-api-key header
 // so the API key is never included in URLs or Go http.Client error messages.
 func postGeminiJSON(client *http.Client, model, apiKey string, payload []byte) (int, []byte, error) {
-	endpoint := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent", model)
+	endpoint := fmt.Sprintf("%s/v1beta/models/%s:generateContent", strings.TrimRight(geminiAPIBase, "/"), model)
 	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(payload))
 	if err != nil {
 		return 0, nil, err
@@ -476,7 +500,7 @@ func postGeminiJSON(client *http.Client, model, apiKey string, payload []byte) (
 
 // postGeminiInteraction posts JSON to Gemini's modern Interactions API (used by Nano Banana 2.1 / Pro).
 func postGeminiInteraction(client *http.Client, apiKey string, payload []byte) (int, []byte, error) {
-	endpoint := "https://generativelanguage.googleapis.com/v1beta/interactions"
+	endpoint := strings.TrimRight(geminiAPIBase, "/") + "/v1beta/interactions"
 	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(payload))
 	if err != nil {
 		return 0, nil, err
@@ -575,20 +599,36 @@ func (g *GeminiSTT) TranscribeWithLang(audioPath, lang string) (string, error) {
 		client = &http.Client{Timeout: 30 * time.Second}
 	}
 
-	statusCode, body, err := postGeminiJSON(client, g.Model, g.APIKey, raw)
-	if err != nil {
-		if g.Fallback != nil {
-			log.Printf("⚠️  Gemini STT request failed (%v), using local fallback", err)
-			return g.Fallback.Transcribe(audioPath)
+	models := parseModelCandidates(g.Model, "gemini-flash-latest")
+	var (
+		statusCode int
+		body       []byte
+	)
+	for i, model := range models {
+		statusCode, body, err = postGeminiJSON(client, model, g.APIKey, raw)
+		if err != nil {
+			if i+1 < len(models) {
+				log.Printf("⚠️  Gemini STT model %s failed (%v), trying fallback %s", model, err, models[i+1])
+				continue
+			}
+			if g.Fallback != nil {
+				log.Printf("⚠️  Gemini STT request failed (%v), using local fallback", err)
+				return g.Fallback.Transcribe(audioPath)
+			}
+			return "", fmt.Errorf("gemini STT request failed: %w", err)
 		}
-		return "", fmt.Errorf("gemini STT request failed: %w", err)
-	}
-	if statusCode != http.StatusOK {
-		if g.Fallback != nil {
-			log.Printf("⚠️  Gemini STT API error (%d), using local fallback", statusCode)
-			return g.Fallback.Transcribe(audioPath)
+		if statusCode != http.StatusOK {
+			if shouldFallbackModelStatus(statusCode) && i+1 < len(models) {
+				log.Printf("⚠️  Gemini STT model %s returned HTTP %d, trying fallback %s", model, statusCode, models[i+1])
+				continue
+			}
+			if g.Fallback != nil {
+				log.Printf("⚠️  Gemini STT API error (%d), using local fallback", statusCode)
+				return g.Fallback.Transcribe(audioPath)
+			}
+			return "", fmt.Errorf("gemini STT API error (%d): %s", statusCode, string(body))
 		}
-		return "", fmt.Errorf("gemini STT API error (%d): %s", statusCode, string(body))
+		break
 	}
 
 	var parsed struct {
@@ -660,20 +700,36 @@ Rules:
 		return "", err
 	}
 
-	statusCode, body, err := postGeminiJSON(client, g.Model, g.APIKey, raw)
-	if err != nil {
-		if g.Fallback != nil {
-			log.Printf("⚠️ Gemini prompt optimization failed, using fallback: %v", err)
-			return g.Fallback.OptimizePrompt(userInput)
+	models := parseModelCandidates(g.Model, "gemini-flash-latest")
+	var (
+		statusCode int
+		body       []byte
+	)
+	for i, model := range models {
+		statusCode, body, err = postGeminiJSON(client, model, g.APIKey, raw)
+		if err != nil {
+			if i+1 < len(models) {
+				log.Printf("⚠️ Gemini prompt model %s failed (%v), trying fallback %s", model, err, models[i+1])
+				continue
+			}
+			if g.Fallback != nil {
+				log.Printf("⚠️ Gemini prompt optimization failed, using fallback: %v", err)
+				return g.Fallback.OptimizePrompt(userInput)
+			}
+			return "", err
 		}
-		return "", err
-	}
-	if statusCode != http.StatusOK {
-		if g.Fallback != nil {
-			log.Printf("⚠️ Gemini prompt API status %d, using fallback", statusCode)
-			return g.Fallback.OptimizePrompt(userInput)
+		if statusCode != http.StatusOK {
+			if shouldFallbackModelStatus(statusCode) && i+1 < len(models) {
+				log.Printf("⚠️ Gemini prompt model %s returned HTTP %d, trying fallback %s", model, statusCode, models[i+1])
+				continue
+			}
+			if g.Fallback != nil {
+				log.Printf("⚠️ Gemini prompt API status %d, using fallback", statusCode)
+				return g.Fallback.OptimizePrompt(userInput)
+			}
+			return "", fmt.Errorf("gemini prompt API error (%d): %s", statusCode, string(body))
 		}
-		return "", fmt.Errorf("gemini prompt API error (%d): %s", statusCode, string(body))
+		break
 	}
 
 	var parsed struct {
@@ -726,32 +782,47 @@ func (g *GeminiImage) GenerateImage(prompt string) (string, string, error) {
 		client = &http.Client{Timeout: 90 * time.Second}
 	}
 
-	model := g.Model
-	if model == "" {
-		model = "gemini-nano-banana-2.1"
-	}
+	models := parseModelCandidates(g.Model, "gemini-nano-banana-2.1")
+	var (
+		statusCode int
+		body       []byte
+		err        error
+	)
+	for i, model := range models {
+		reqBody := map[string]any{
+			"model": model,
+			"input": prompt,
+			"response_format": map[string]any{
+				"type":         "image",
+				"aspect_ratio": "3:4",
+				"image_size":   "1K",
+			},
+		}
 
-	reqBody := map[string]any{
-		"model": model,
-		"input": prompt,
-		"response_format": map[string]any{
-			"type":         "image",
-			"aspect_ratio": "3:4",
-			"image_size":   "1K",
-		},
-	}
+		raw, marshalErr := json.Marshal(reqBody)
+		if marshalErr != nil {
+			return "", "", marshalErr
+		}
 
-	raw, err := json.Marshal(reqBody)
-	if err != nil {
-		return "", "", err
-	}
-
-	statusCode, body, err := postGeminiInteraction(client, g.APIKey, raw)
-	if err != nil {
-		return "", "", &APIError{Stage: "image", Model: model, Message: err.Error()}
-	}
-	if statusCode != http.StatusOK {
-		return "", "", parseGeminiAPIError("image", model, statusCode, body)
+		statusCode, body, err = postGeminiInteraction(client, g.APIKey, raw)
+		if err != nil {
+			if i+1 < len(models) {
+				log.Printf("⚠️  [Image] Model %s request failed (%v), trying fallback %s", model, err, models[i+1])
+				continue
+			}
+			return "", "", &APIError{Stage: "image", Model: model, Message: err.Error()}
+		}
+		if statusCode != http.StatusOK {
+			if shouldFallbackModelStatus(statusCode) && i+1 < len(models) {
+				log.Printf("⚠️  [Image] Model %s returned HTTP %d, trying fallback %s", model, statusCode, models[i+1])
+				continue
+			}
+			return "", "", parseGeminiAPIError("image", model, statusCode, body)
+		}
+		if i > 0 {
+			log.Printf("✅ [Image] Fallback model %s succeeded", model)
+		}
+		break
 	}
 
 	// Parse modern Interactions API response (steps[].content[] with type=="image")
