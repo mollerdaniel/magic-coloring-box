@@ -851,6 +851,109 @@ func TestGeminiImageModelFallback(t *testing.T) {
 	}
 }
 
+func TestAuthHardeningAndEndpointAudit(t *testing.T) {
+	outDir := t.TempDir()
+	cfg := Config{
+		DryRun:           true,
+		AppPassword:      "strong-family-secret",
+		OutputDir:        outDir,
+		STTProvider:      "sim",
+		PrinterName:      "Private_Printer_Model",
+		GeminiImageModel: "gemini-nano-banana-2.1",
+	}
+	brain := newBrain(cfg)
+	router := newRouter(brain, cfg)
+
+	// 1. Unauthenticated /health must not leak printer/model/config info, and must set security headers
+	req := httptest.NewRequest(http.MethodGet, "/health", nil)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /health, got %d", rec.Code)
+	}
+	if rec.Header().Get("X-Content-Type-Options") != "nosniff" || rec.Header().Get("X-Frame-Options") != "DENY" {
+		t.Fatalf("missing security headers: %v", rec.Header())
+	}
+	var health map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &health); err != nil {
+		t.Fatalf("decode /health: %v", err)
+	}
+	for _, forbidden := range []string{"printer", "imageModel", "sttEngine", "hasApiKey", "devMode"} {
+		if _, exists := health[forbidden]; exists {
+			t.Fatalf("unauthenticated /health leaked field %q: %v", forbidden, health)
+		}
+	}
+
+	// 2. Valid login over HTTPS proxy sets Secure cookie; keep cookie to verify lockout doesn't kick out logged-in users
+	loginReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth", strings.NewReader(`{"password":"strong-family-secret"}`))
+	loginReq.Header.Set("Content-Type", "application/json")
+	loginReq.Header.Set("X-Forwarded-Proto", "https")
+	loginRec := httptest.NewRecorder()
+	router.ServeHTTP(loginRec, loginReq)
+	if loginRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 login, got %d", loginRec.Code)
+	}
+	var authCookie *http.Cookie
+	for _, c := range loginRec.Result().Cookies() {
+		if c.Name == "magic_auth" {
+			authCookie = c
+		}
+	}
+	if authCookie == nil || !authCookie.Secure || !authCookie.HttpOnly {
+		t.Fatalf("expected Secure+HttpOnly magic_auth cookie, got %+v", authCookie)
+	}
+
+	// 3. /generated/ blocks directory listing and .json metadata even when authenticated
+	_ = os.WriteFile(filepath.Join(outDir, "page_1.json"), []byte(`{"text":"secret"}`), 0644)
+	for _, p := range []string{"/generated/", "/generated/page_1.json"} {
+		gReq := httptest.NewRequest(http.MethodGet, p, nil)
+		gReq.AddCookie(authCookie)
+		gRec := httptest.NewRecorder()
+		router.ServeHTTP(gRec, gReq)
+		if gRec.Code != http.StatusNotFound {
+			t.Fatalf("expected 404 on %s, got %d", p, gRec.Code)
+		}
+	}
+
+	// 4. Five wrong Authorization: Bearer attempts must trigger global lockout (blocking Bearer & /api/v1/auth)
+	for i := 0; i < 5; i++ {
+		bReq := httptest.NewRequest(http.MethodGet, "/api/v1/gallery", nil)
+		bReq.Header.Set("Authorization", fmt.Sprintf("Bearer wrong-guess-%d", i))
+		bRec := httptest.NewRecorder()
+		router.ServeHTTP(bRec, bReq)
+		if bRec.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: expected 401, got %d", i, bRec.Code)
+		}
+	}
+
+	// Now even the CORRECT Bearer token must be rejected while locked out
+	goodBearer := httptest.NewRequest(http.MethodGet, "/api/v1/gallery", nil)
+	goodBearer.Header.Set("Authorization", "Bearer strong-family-secret")
+	goodRec := httptest.NewRecorder()
+	router.ServeHTTP(goodRec, goodBearer)
+	if goodRec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected locked-out Bearer to be rejected (401), got %d", goodRec.Code)
+	}
+
+	// And POST /api/v1/auth must return 429 with Retry-After while locked out
+	lockedAuth := httptest.NewRequest(http.MethodPost, "/api/v1/auth", strings.NewReader(`{"password":"strong-family-secret"}`))
+	lockedAuth.Header.Set("Content-Type", "application/json")
+	lockedRec := httptest.NewRecorder()
+	router.ServeHTTP(lockedRec, lockedAuth)
+	if lockedRec.Code != http.StatusTooManyRequests || lockedRec.Header().Get("Retry-After") == "" {
+		t.Fatalf("expected 429 + Retry-After during lockout, got %d (Retry-After=%q)", lockedRec.Code, lockedRec.Header().Get("Retry-After"))
+	}
+
+	// Meanwhile, the already-logged-in family member with valid magic_auth cookie still works!
+	cookieReq := httptest.NewRequest(http.MethodGet, "/api/v1/gallery", nil)
+	cookieReq.AddCookie(authCookie)
+	cookieRec := httptest.NewRecorder()
+	router.ServeHTTP(cookieRec, cookieReq)
+	if cookieRec.Code != http.StatusOK {
+		t.Fatalf("expected existing valid cookie to keep working during external lockout, got %d", cookieRec.Code)
+	}
+}
+
 func decodePWGPackBitsLine(enc []byte, width int) ([]byte, error) {
 	out := make([]byte, 0, width)
 	pos := 0

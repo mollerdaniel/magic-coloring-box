@@ -443,6 +443,55 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 	var processHits []time.Time
 	var authMu sync.Mutex
 	var authHits []time.Time
+	var authFails []time.Time
+	var authLockUntil time.Time
+
+	const (
+		authMaxReqPerMin   = 10
+		authMaxFailsWindow = 5
+		authFailWindow     = 15 * time.Minute
+		authLockoutDur     = 5 * time.Minute
+	)
+
+	isAuthLockedOut := func(now time.Time) (bool, int) {
+		authMu.Lock()
+		defer authMu.Unlock()
+		if now.Before(authLockUntil) {
+			secs := int(time.Until(authLockUntil).Seconds()) + 1
+			if secs < 1 {
+				secs = 1
+			}
+			return true, secs
+		}
+		return false, 0
+	}
+
+	recordAuthFailure := func(now time.Time) (locked bool, retrySec int) {
+		authMu.Lock()
+		defer authMu.Unlock()
+		cutoff := now.Add(-authFailWindow)
+		kept := authFails[:0]
+		for _, ts := range authFails {
+			if ts.After(cutoff) {
+				kept = append(kept, ts)
+			}
+		}
+		kept = append(kept, now)
+		if len(kept) >= authMaxFailsWindow {
+			authFails = nil
+			authLockUntil = now.Add(authLockoutDur)
+			return true, int(authLockoutDur.Seconds())
+		}
+		authFails = kept
+		return false, 0
+	}
+
+	resetAuthFailures := func() {
+		authMu.Lock()
+		authFails = nil
+		authLockUntil = time.Time{}
+		authMu.Unlock()
+	}
 
 	appPass := strings.TrimSpace(cfg.AppPassword)
 	expectedCookieVal := ""
@@ -457,16 +506,22 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 		if appPass == "" {
 			return true
 		}
-		if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") {
-			token := strings.TrimSpace(strings.TrimPrefix(auth, "Bearer "))
-			if subtle.ConstantTimeCompare([]byte(token), []byte(appPass)) == 1 {
-				return true
-			}
-		}
+		// Check signed cookie first so already-logged-in family members are unaffected by external lockouts.
 		if c, err := r.Cookie("magic_auth"); err == nil && expectedCookieVal != "" {
 			if subtle.ConstantTimeCompare([]byte(c.Value), []byte(expectedCookieVal)) == 1 {
 				return true
 			}
+		}
+		if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") {
+			now := time.Now()
+			if locked, _ := isAuthLockedOut(now); locked {
+				return false
+			}
+			token := strings.TrimSpace(strings.TrimPrefix(auth, "Bearer "))
+			if subtle.ConstantTimeCompare([]byte(token), []byte(appPass)) == 1 {
+				return true
+			}
+			recordAuthFailure(now)
 		}
 		return false
 	}
@@ -510,6 +565,16 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
+		authed := isAuthorized(r)
+		if appPass != "" && !authed {
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"status":        "ok",
+				"uiVersion":     uiVersion,
+				"authRequired":  true,
+				"authenticated": false,
+			})
+			return
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"status":           "ok",
 			"uiVersion":        uiVersion,
@@ -517,7 +582,7 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			"devMode":          cfg.DevMode,
 			"defaultImageMode": brain.defaultImageMode,
 			"authRequired":     appPass != "",
-			"authenticated":    isAuthorized(r),
+			"authenticated":    authed,
 			"hasApiKey":        cfg.GeminiAPIKey != "",
 			"sttEngine":        brain.sttName,
 			"imageModel":       cfg.GeminiImageModel,
@@ -536,6 +601,17 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			return
 		}
 		now := time.Now()
+		if locked, retrySec := isAuthLockedOut(now); locked {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Retry-After", strconv.Itoa(retrySec))
+			w.WriteHeader(http.StatusTooManyRequests)
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"error":         "För många felaktiga försök — vänta några minuter ⏳",
+				"retryAfterSec": retrySec,
+			})
+			return
+		}
+
 		authMu.Lock()
 		cutoff := now.Add(-1 * time.Minute)
 		kept := authHits[:0]
@@ -544,10 +620,11 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 				kept = append(kept, ts)
 			}
 		}
-		if len(kept) >= 10 {
+		if len(kept) >= authMaxReqPerMin {
 			authHits = kept
 			authMu.Unlock()
 			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Retry-After", "60")
 			w.WriteHeader(http.StatusTooManyRequests)
 			_ = json.NewEncoder(w).Encode(map[string]any{"error": "För många försök — vänta en minut ⏳"})
 			return
@@ -564,16 +641,30 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			return
 		}
 		if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(body.Password)), []byte(appPass)) != 1 {
+			locked, retrySec := recordAuthFailure(now)
+			time.Sleep(250 * time.Millisecond)
 			w.Header().Set("Content-Type", "application/json")
+			if locked {
+				w.Header().Set("Retry-After", strconv.Itoa(retrySec))
+				w.WriteHeader(http.StatusTooManyRequests)
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"error":         "För många felaktiga försök — vänta några minuter ⏳",
+					"retryAfterSec": retrySec,
+				})
+				return
+			}
 			w.WriteHeader(http.StatusUnauthorized)
 			_ = json.NewEncoder(w).Encode(map[string]any{"error": "Fel kod 🔑"})
 			return
 		}
+		resetAuthFailures()
+		isHTTPS := r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 		http.SetCookie(w, &http.Cookie{
 			Name:     "magic_auth",
 			Value:    expectedCookieVal,
 			Path:     "/",
 			HttpOnly: true,
+			Secure:   isHTTPS,
 			SameSite: http.SameSiteLaxMode,
 			MaxAge:   30 * 24 * 3600,
 		})
@@ -584,8 +675,21 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 	// Serve embedded static assets (audio clips, etc.)
 	mux.Handle("/assets/", http.FileServer(http.FS(frontendAssets)))
 
-	// Serve generated coloring pages locally (protected when APP_PASSWORD is set)
-	mux.Handle("/generated/", requireAuth(http.StripPrefix("/generated/", http.FileServer(http.Dir(cfg.OutputDir)))))
+	// Serve generated coloring page images locally (protected when APP_PASSWORD is set; no directory listing or .json exposure)
+	generatedFS := http.StripPrefix("/generated/", http.FileServer(http.Dir(cfg.OutputDir)))
+	mux.Handle("/generated/", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rel := strings.TrimPrefix(r.URL.Path, "/generated/")
+		if rel == "" || strings.Contains(rel, "/") || strings.Contains(rel, `\`) {
+			http.NotFound(w, r)
+			return
+		}
+		ext := strings.ToLower(filepath.Ext(rel))
+		if ext != ".png" && ext != ".jpg" && ext != ".jpeg" {
+			http.NotFound(w, r)
+			return
+		}
+		generatedFS.ServeHTTP(w, r)
+	})))
 
 	handleGallery := func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -737,8 +841,10 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 			}
 			defer file.Close()
 
-			ext := filepath.Ext(header.Filename)
-			if ext == "" {
+			ext := strings.ToLower(filepath.Ext(header.Filename))
+			switch ext {
+			case ".wav", ".webm", ".mp4", ".m4a", ".ogg":
+			default:
 				ext = ".webm"
 			}
 			tmpFile, tmpErr := os.CreateTemp("", "magic-audio-*"+ext)
@@ -888,7 +994,12 @@ func newRouter(brain *Brain, cfg Config) http.Handler {
 		})
 	})))
 
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		mux.ServeHTTP(w, r)
+	})
 }
 
 func main() {

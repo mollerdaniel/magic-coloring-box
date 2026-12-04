@@ -2324,44 +2324,46 @@ authForm.addEventListener('submit',async e=>{
     soundTap();
     authInput.value='';
     authModal.classList.remove('show');
-    refreshGalleryCount();
+    loadHealth();
   }catch{
     authErr.textContent=T().errNetMsg;
     authErr.style.display='block';
   }
 });
 
-fetch('/health',{cache:'no-store'}).then(r=>r.json()).then(d=>{
-  if(d.uiVersion) initialUiVersion=d.uiVersion;
-  lastHealthCheckAt=Date.now();
-  if(!sessionStorage.getItem('malarladan_image_mode') && d.defaultImageMode){
-    imageMode = d.defaultImageMode === 'fake' ? 'fake' : 'real';
-    syncDevToggleUI();
-  }
-  const imgModel=(d.imageModel||'').replace(/^gemini-/,'');
-  const appEl=document.getElementById('app');
-  if(d.dryRun){
-    isDevServer=true;
-    modeBadge.textContent=`🧪 Demo · ${d.sttEngine}`;
-    modeBadge.style.display='block';
-  }else if(d.devMode){
-    isDevServer=true;
-    modeBadge.textContent=`🛠️ Dev · ${d.sttEngine}`;
-    modeBadge.style.display='block';
-  }else{
-    isDevServer=false;
-    modeBadge.style.display='none';
-    if(!sessionStorage.getItem('malarladan_image_mode')){
-      imageMode='real';
+function loadHealth(){
+  fetch('/health',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+    if(d.uiVersion) initialUiVersion=d.uiVersion;
+    lastHealthCheckAt=Date.now();
+    if(d.authRequired && !d.authenticated){
+      showAuthModal();
+      return;
     }
-  }
-  syncDevToggleUI();
-  if(d.authRequired && !d.authenticated){
-    showAuthModal();
-  } else {
+    if(!sessionStorage.getItem('malarladan_image_mode') && d.defaultImageMode){
+      imageMode = d.defaultImageMode === 'fake' ? 'fake' : 'real';
+      syncDevToggleUI();
+    }
+    const imgModel=(d.imageModel||'').replace(/^gemini-/,'');
+    if(d.dryRun){
+      isDevServer=true;
+      modeBadge.textContent=`🧪 Demo · ${d.sttEngine}`;
+      modeBadge.style.display='block';
+    }else if(d.devMode){
+      isDevServer=true;
+      modeBadge.textContent=`🛠️ Dev · ${d.sttEngine}`;
+      modeBadge.style.display='block';
+    }else{
+      isDevServer=false;
+      modeBadge.style.display='none';
+      if(!sessionStorage.getItem('malarladan_image_mode')){
+        imageMode='real';
+      }
+    }
+    syncDevToggleUI();
     refreshGalleryCount();
-  }
-}).catch(()=>modeBadge.textContent='✨ Målarlådan');
+  }).catch(()=>modeBadge.textContent='✨ Målarlådan');
+}
+loadHealth();
 
 function pauseBackgroundApp(){
   bgPaused=true;
