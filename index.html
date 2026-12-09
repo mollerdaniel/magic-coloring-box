@@ -827,7 +827,59 @@ html,body{
 .big-btn:disabled,.copy-btn:disabled{opacity:.52;cursor:not-allowed;transform:none !important;filter:grayscale(.3)}
 
 #copy-row{
-  flex:0 0 auto;display:none;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;
+  flex:0 0 auto;display:none;flex-direction:column;gap:10px;justify-content:center;align-items:center;
+}
+.copy-nums{
+  display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;
+}
+#btn-airprint{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:38px;padding:7px 18px;border-radius:999px;
+  border:1.5px solid rgba(140,210,255,.5);
+  background:linear-gradient(135deg,rgba(56,142,255,.42),rgba(110,85,255,.45));
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:#fff;font-family:'Nunito',sans-serif;font-size:.88rem;font-weight:900;
+  cursor:pointer;box-shadow:0 4px 16px rgba(56,142,255,.28);
+  transition:transform .14s,border-color .2s;
+}
+#btn-airprint:active{transform:scale(.92)}
+#btn-airprint:disabled{opacity:.52;cursor:not-allowed;transform:none !important}
+
+@media print{
+  @page{size:A4 portrait;margin:8mm;}
+  html,body{
+    background:#fff !important;width:100% !important;height:auto !important;
+    margin:0 !important;padding:0 !important;overflow:visible !important;
+  }
+  #starfield,#dust-canvas,#app,#lang-btn,#sound-btn,#gallery-btn,#mode-badge,#dev-toggle,#dev-toast,
+  #magic-flash,#gallery-modal,.popup-backdrop,#heard,#result-status,#result-actions,#copy-row,
+  #reveal-veil,.confetti-bit,.wand-star,.poof-cloud,.voice-ring,.ripple{
+    display:none !important;
+  }
+  #result-card{
+    position:static !important;inset:auto !important;display:block !important;
+    width:100% !important;height:auto !important;padding:0 !important;
+    background:#fff !important;opacity:1 !important;pointer-events:auto !important;
+    backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+    overflow:visible !important;
+  }
+  #result-card-inner{
+    display:block !important;width:100% !important;height:auto !important;
+    transform:none !important;opacity:1 !important;gap:0 !important;
+  }
+  #paper-stage{display:block !important;width:100% !important;max-width:100% !important;}
+  #paper{
+    display:block !important;width:100% !important;max-width:100% !important;
+    background:#fff !important;border-radius:0 !important;padding:0 !important;
+    box-shadow:none !important;overflow:visible !important;
+  }
+  #paper::before,#paper::after{display:none !important;}
+  #result-img{
+    display:block !important;width:100% !important;height:auto !important;
+    max-width:100% !important;max-height:277mm !important;
+    object-fit:contain !important;border-radius:0 !important;
+    margin:0 auto !important;page-break-inside:avoid !important;
+  }
 }
 .copy-btn{
   width:68px;height:68px;border-radius:50%;
@@ -1196,10 +1248,22 @@ html,body{
       </button>
     </div>
     <div id="copy-row">
-      <button class="copy-btn" type="button" onclick="sendPrint(1)">1</button>
-      <button class="copy-btn" type="button" onclick="sendPrint(2)">2</button>
-      <button class="copy-btn" type="button" onclick="sendPrint(3)">3</button>
-      <button class="copy-cancel" type="button" onclick="cancelCopyChoice()" aria-label="Avbryt">✕</button>
+      <div class="copy-nums">
+        <button class="copy-btn" type="button" onclick="sendPrint(1)">1</button>
+        <button class="copy-btn" type="button" onclick="sendPrint(2)">2</button>
+        <button class="copy-btn" type="button" onclick="sendPrint(3)">3</button>
+        <button class="copy-cancel" type="button" onclick="cancelCopyChoice()" aria-label="Avbryt">✕</button>
+      </div>
+      <button id="btn-airprint" type="button" onclick="printViaAirPrint()">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8.5 5.5a5 5 0 0 1 7 0"/>
+          <path d="M6 3.2a8.5 8.5 0 0 1 12 0"/>
+          <path d="M6 12V9h12v3"/>
+          <rect x="4" y="11" width="16" height="7" rx="2"/>
+          <path d="M7 15h10v6H7z" fill="rgba(255,255,255,.15)"/>
+        </svg>
+        <span>AirPrint</span>
+      </button>
     </div>
   </div>
 </div>
@@ -3150,6 +3214,14 @@ function cancelCopyChoice(){
   copyRow.style.display='none';
   resultActions.style.display='flex';
   resultStatus.textContent='';
+}
+
+function printViaAirPrint(){
+  soundTap();
+  copyRow.style.display='none';
+  resultActions.style.display='flex';
+  resultStatus.textContent='';
+  setTimeout(()=>window.print(), 60);
 }
 
 async function sendPrint(copies){
