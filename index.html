@@ -2626,6 +2626,7 @@ function goResult(data){
 
   currentImageId=data.imageId;
   resultImg.src=data.imageUrl;
+  preloadShareFile(data.imageUrl);
   heardDiv.textContent = data.text ? `✨ "${data.text}" ✨` : `✨ ${T().newFallback} ✨`;
   heardDiv.style.display='block';
   resultStatus.textContent='';
@@ -3157,6 +3158,7 @@ function openSavedDrawing(item){
   state='result';
   currentImageId=item.imageId;
   resultImg.src=item.imageUrl;
+  preloadShareFile(item.imageUrl);
   heardDiv.textContent=item.text ? `✨ "${item.text}" ✨` : `✨ ${T().savedFallback} ✨`;
   heardDiv.style.display='block';
   resultStatus.textContent='';
@@ -3216,12 +3218,37 @@ function cancelCopyChoice(){
   resultStatus.textContent='';
 }
 
+let currentShareFile=null;
+function preloadShareFile(url){
+  currentShareFile=null;
+  if(!url) return;
+  fetch(url).then(r=>r.ok?r.blob():null).then(blob=>{
+    if(!blob) return;
+    const ext=(blob.type && blob.type.includes('png')) ? 'png' : 'jpg';
+    currentShareFile=new File([blob], `malarbild.${ext}`, {type: blob.type || 'image/jpeg'});
+  }).catch(()=>{});
+}
+
 function printViaAirPrint(){
   soundTap();
   copyRow.style.display='none';
   resultActions.style.display='flex';
   resultStatus.textContent='';
-  setTimeout(()=>window.print(), 60);
+  const isIOSStandalone = window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches && /iPad|iPhone|iPod/.test(navigator.userAgent));
+  if(isIOSStandalone && navigator.share){
+    if(currentShareFile && (!navigator.canShare || navigator.canShare({files:[currentShareFile]}))){
+      navigator.share({files:[currentShareFile], title: T().pageTitle}).catch(()=>{});
+      return;
+    }
+    fetch(resultImg.src).then(r=>r.blob()).then(blob=>{
+      const ext=(blob.type && blob.type.includes('png')) ? 'png' : 'jpg';
+      const f=new File([blob], `malarbild.${ext}`, {type: blob.type || 'image/jpeg'});
+      return navigator.share({files:[f], title: T().pageTitle});
+    }).catch(()=>window.print());
+    return;
+  }
+  window.print();
 }
 
 async function sendPrint(copies){
