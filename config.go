@@ -73,7 +73,7 @@ func loadConfig() Config {
 		OutputDir:          envOrDefault("OUTPUT_DIR", "generated"),
 		GeminiAPIKey:       apiKey,
 		GeminiTextModel:  envOrDefault("GEMINI_TEXT_MODEL", "gemini-flash-latest"),
-		GeminiImageModel: envOrDefault("GEMINI_IMAGE_MODEL", "gemini-nano-banana-2.1,gemini-3.1-flash-image"),
+		GeminiImageModel: envOrDefault("GEMINI_IMAGE_MODEL", "gemini-nano-banana-3,gemini-nano-banana-2.1,gemini-3.1-flash-image"),
 		STTProvider:      envOrDefault("STT_PROVIDER", "gemini"),
 		STTURL:           envOrDefault("STT_URL", "http://127.0.0.1:8081/inference"),
 		STTAutoStart:     envBoolOrDefault("STT_AUTO_START", true),

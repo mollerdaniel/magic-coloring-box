@@ -754,7 +754,7 @@ Rules:
 	return strings.TrimSpace(parsed.Candidates[0].Content.Parts[0].Text), nil
 }
 
-// GeminiImage calls the Gemini Nano Banana image generation model (e.g. gemini-nano-banana-2.1)
+// GeminiImage calls the Gemini Nano Banana image generation model (e.g. gemini-nano-banana-3)
 // via the modern Interactions API with portrait 3:4 aspect ratio ideal for A4 coloring pages.
 type GeminiImage struct {
 	APIKey     string
@@ -782,7 +782,7 @@ func (g *GeminiImage) GenerateImage(prompt string) (string, string, error) {
 		client = &http.Client{Timeout: 90 * time.Second}
 	}
 
-	models := parseModelCandidates(g.Model, "gemini-nano-banana-2.1")
+	models := parseModelCandidates(g.Model, "gemini-nano-banana-3")
 	usedModel := models[0]
 	var (
 		statusCode int

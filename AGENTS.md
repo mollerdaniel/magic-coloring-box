@@ -1,7 +1,7 @@
 # Olivia & Nils Målarlåda (`magic-coloring-box`)
 
 A pure-stdlib Go single-binary kids' coloring page generator:
-Voice (`gemini-3.8-flash` STT default, or optional local `whisper-server` + `ggml-small.bin`) -> Prompt Optimization (`gemini-3.8-flash`) -> Coloring Page (`gemini-nano-banana-2.1` via Interactions API) -> Direct AirPrint/IPP (`HP LaserJet M110w`).
+Voice (`gemini-flash-latest` STT default, or optional local `whisper-server` + `ggml-small.bin`) -> Prompt Optimization (`gemini-flash-latest`) -> Coloring Page (`gemini-nano-banana-3` via Interactions API) -> Direct AirPrint/IPP (`HP LaserJet M110w`).
 
 ## Architecture
 
@@ -37,5 +37,5 @@ All spoken Swedish (`sv`) and Standard German (`de`, Hochdeutsch) prompts are pr
 
 ## Modes & Printing
 
-- **Dev Mode (`DEV_MODE=true`):** Real Whisper STT + real `gemini-3.8-flash` prompt optimization, defaults UI to `fake` image mode (shows generated prompt popup + free offline placeholder image). Flip `DEV_MODE=false` in `start-live.bat` for production (`gemini-nano-banana-2.1`).
+- **Dev Mode (`DEV_MODE=true`):** Real Whisper STT + real `gemini-flash-latest` prompt optimization, defaults UI to `fake` image mode (shows generated prompt popup + free offline placeholder image). Flip `DEV_MODE=false` in `start-live.bat` for production (`gemini-nano-banana-3`).
 - **AirPrint / IPP (`PRINTER_MODE=ipp`):** Converts PNG/JPEG to A4 300-DPI `image/pwg-raster` and checks printer readiness before sending `Print-Job` to avoid building print queues when paper is empty or printer is busy.
